@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {evaluate,network} from '../js/circuit.js';import {levels} from '../js/levels.js';
+for(let l=0;l<4;l++)test(`level ${l}: valid reference circuit`,()=>assert.equal(evaluate(l,levels[l].solution).ok,true));
+test('breadboard groups and gap',()=>{const n=network([]);assert(n.same('a1','e1'));assert(n.same('f1','j1'));assert(!n.same('e1','f1'));assert(!n.same('a1','a2'));assert(n.same('P1','P12'));assert(!n.same('P1','N1'));});
+test('accept electrically equivalent breadboard routing',()=>assert(evaluate(1,[['D9','a3'],['e3','R1'],['R2','f7'],['j7','LED.A'],['LED.K','N8'],['N1','GND']]).ok));
+test('accept resistor after LED and reversed resistor terminals',()=>assert(evaluate(1,[['D9','LED.A'],['LED.K','R2'],['R1','GND']]).ok));
+test('reject LED reverse polarity',()=>assert.match(evaluate(1,[['D9','R1'],['R2','LED.K'],['LED.A','GND']]).message,/接反/));
+test('reject missing resistor',()=>assert.match(evaluate(1,[['D9','LED.A'],['LED.K','GND']]).message,/限流/));
+test('reject bypassed resistor',()=>assert.equal(evaluate(1,[...levels[1].solution,['R1','R2']]).ok,false));
+test('reject supply short in every level',()=>{for(let i=0;i<4;i++)assert.equal(evaluate(i,[...levels[i].solution,['5V','GND']]).ok,false);});
+test('reject short through breadboard',()=>assert.equal(evaluate(0,[['5V','a1'],['GND','e1']]).ok,false));
+test('reject buzzer incorrect power and missing ground',()=>{assert.equal(evaluate(2,[['5V','BZ.+'],['GND','BZ.-']]).ok,false);assert.equal(evaluate(2,[['D6','BZ.+']]).ok,false);});
+test('reject swapped sonar pins',()=>assert.equal(evaluate(3,[['5V','US.VCC'],['GND','US.GND'],['D11','US.Trig'],['D10','US.Echo']]).ok,false));
+test('reject sonar pin shorts',()=>assert.equal(evaluate(3,[...levels[3].solution,['US.Trig','US.Echo']]).ok,false));
+test('reject unplaced components',()=>assert.equal(evaluate(1,levels[1].solution,false).ok,false));

@@ -1,0 +1,26 @@
+project_id: arcane-circuit-knight
+mode: continuous
+current_phase: sdlc-verify
+requirements_version: '1.0'
+gate_status: in_progress
+dt_handoff: approved
+sdlc_release: pending
+final_acceptance: pending
+confirmed:
+  - User supplied detailed gameplay, target learners, visual direction and GitHub deployment destination.
+  - User explicitly requires actual Blender use.
+assumptions:
+  - This is a fixed-component educational connectivity simulator, not a general SPICE solver.
+  - User-selected gameplay and visual direction supersede candidate tournament and style selection.
+artifacts:
+  game: index.html
+  circuit: js/circuit.js
+  blender_source: assets/arcane-core.blend
+  blender_render: assets/arcane-core.png
+required_tests:
+  - Circuit connectivity and fault regression tests
+  - Browser interaction and responsive review
+passed_tests: []
+known_limitations:
+  - No measured student learning evidence yet.
+  - Character reference artwork has no glasses; reference appearance currently retained.
