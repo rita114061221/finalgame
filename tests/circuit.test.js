@@ -12,3 +12,4 @@ test('reject buzzer incorrect power and missing ground',()=>{assert.equal(evalua
 test('reject swapped sonar pins',()=>assert.equal(evaluate(3,[['5V','US.VCC'],['GND','US.GND'],['D11','US.Trig'],['D10','US.Echo']]).ok,false));
 test('reject sonar pin shorts',()=>assert.equal(evaluate(3,[...levels[3].solution,['US.Trig','US.Echo']]).ok,false));
 test('reject unplaced components',()=>assert.equal(evaluate(1,levels[1].solution,false).ok,false));
+test('reject externally clamped sonar signals',()=>{for(const wire of [['D11','5V'],['D11','GND'],['D10','5V']])assert.equal(evaluate(3,[...levels[3].solution,wire]).ok,false);});

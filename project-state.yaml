@@ -1,6 +1,6 @@
 project_id: arcane-circuit-knight
 mode: continuous
-current_phase: sdlc-verify
+current_phase: sdlc-release
 requirements_version: '1.0'
 gate_status: in_progress
 dt_handoff: approved
@@ -20,7 +20,10 @@ artifacts:
 required_tests:
   - Circuit connectivity and fault regression tests
   - Browser interaction and responsive review
-passed_tests: []
+passed_tests:
+  - 17 circuit connectivity and fault regression tests
+  - DOM integration from start through all four levels, exit, review and restart
 known_limitations:
   - No measured student learning evidence yet.
   - Character reference artwork has no glasses; reference appearance currently retained.
+  - Real-browser visual and mobile-device QA unavailable in this session.
