@@ -1,9 +1,113 @@
-import {levels} from './levels.js';import {AudioEngine} from './audio.js';import {SceneController} from './scene.js';import {workshop} from './workshop.js';
-const app=document.querySelector('#app'),audio=new AudioEngine();let game,scene,mode='title',review=false;const toast=message=>{const e=document.querySelector('#toast');e.textContent=message;e.style.display='block';clearTimeout(toast.timeout);toast.timeout=setTimeout(()=>e.style.display='none',4000);};const clock=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;function fresh(){return {level:0,completed:[],collected:[],states:[{},{},{},{}],tests:[0,0,0,0],first:[false,false,false,false],errors:[],hints:0,seconds:0};}function save(){try{localStorage.setItem('arcane-knight-save',JSON.stringify(game));}catch{}}function load(){try{const g=JSON.parse(localStorage.getItem('arcane-knight-save'));if(g&&Array.isArray(g.states)&&g.states.length===4&&g.level>=0&&g.level<4)return g;}catch{}return null;}
-document.querySelector('#mute').onclick=e=>{audio.start();audio.muted=!audio.muted;e.target.textContent=audio.muted?'♫ 靜音':'♫ 音效';e.target.setAttribute('aria-pressed',audio.muted);};document.querySelector('#volume').oninput=e=>audio.volume=+e.target.value;document.querySelector('#closeDialog').onclick=()=>document.querySelector('#dialog').close();function modal(title,text,face=2){document.querySelector('#dialogContent').innerHTML=`<div class="dialogue"><div class="portrait" style="background-position:${face*100/3}% 0"></div><div><h2>${title}</h2><p>${text}</p></div></div>`;document.querySelector('#dialog').showModal();}
-function title(){scene?.destroy();mode='title';app.innerHTML=`<section class="hero"><div class="hero-content"><div class="eyebrow">THE KINGDOM NEEDS AN ENGINEER</div><h1>電路密室<br><span style="color:#d4a65a">魔導機械騎士</span></h1><p>古老工坊的能源驟然熄滅。握緊你的工具，追尋每一道電流，讓沉睡的機械重新甦醒。</p><div class="chips"><span>探索 × 接線 × 修復</span><span>10–15 分鐘</span><span>國高中電路實驗</span></div><button class="primary" id="start">開始冒險</button>${load()?'<button id="continue">繼續上次旅程</button>':''}<p style="font-size:13px">A / D 移動 · E 互動 · Shift 奔跑<br>觸控裝置使用畫面下方按鈕。錯誤不扣生命，放心嘗試。</p></div></section>`;document.querySelector('#start').onclick=()=>{audio.start();game=fresh();review=false;save();explore();modal('能源中斷！','我是王國的魔導機械騎士。出口被封鎖了……先閱讀左側研究筆記，再到工作桌恢復能源。',3);};document.querySelector('#continue')?.addEventListener('click',()=>{audio.start();game=load();game.completed.length===4?results():explore();});}
-function explore(){scene?.destroy();mode='explore';document.querySelector('#mission').textContent=levels[game.level].name;app.innerHTML=`<div class="game-layout"><section class="scene-wrap"><div class="scene ${game.completed.includes(1)?'lit':''}"><button class="hotspot" data-x="12" data-object="notes" style="left:12%">▤ 研究筆記</button><button class="hotspot" data-x="32" data-object="box" style="left:32%">▣ 元件箱</button><button class="hotspot" data-x="53" data-object="work" style="left:53%">⚒ 維修桌</button><img class="object-core" src="assets/arcane-core.png" alt="Blender 製作的魔導能源核心" onerror="this.style.display='none'"><button class="hotspot" data-x="72" data-object="core" style="left:72%;bottom:55%">◇ 能源核心</button><button class="hotspot" data-x="91" data-object="exit" style="left:91%">⚙ 機械門</button><canvas class="knight" width="135" height="185" aria-label="魔導機械騎士"></canvas></div><div class="dialogue"><div class="portrait" style="background-position:${game.seconds>780?100:66.666}% 0"></div><p>${game.completed.length===4?'所有系統已恢復！走到右側機械門離開。':levels[game.level].goal}</p></div><nav class="controls"><button data-move="a" aria-label="向左移動">◀</button><button data-move="d" aria-label="向右移動">▶</button><button data-interact class="primary">E 互動</button><small>A / D 或方向鍵移動 · Shift 奔跑</small></nav></section><aside class="sidebar"><span class="eyebrow">QUEST JOURNAL</span><h2>逃離魔導實驗室</h2><div class="quests">${levels.map((l,i)=>`<div class="quest ${game.completed.includes(i)?'done':i===game.level?'active':''}">${game.completed.includes(i)?'✓':'◇'} ${l.name}</div>`).join('')}</div><p>靠近物件後按 E，或點選發光標籤。</p><h3>工具袋</h3><div class="inventory">Arduino UNO · Breadboard · Jumper Wire<br>${game.collected.map(i=>levels[i].item).filter(Boolean).join(' · ')||'前往元件箱尋找零件'}</div><p>已完成 ${game.completed.length} / 4<br>進度自動保存在此瀏覽器</p><button id="home">返回標題</button></aside></div>`;scene=new SceneController({element:app,onInteract:interact,audio});app.querySelectorAll('[data-object]').forEach(b=>b.onclick=()=>{if(Math.abs(+b.dataset.x-scene.x)<12){interact(b.dataset.object);}else toast('先靠近這個物件，再進行互動。');});app.querySelector('#home').onclick=()=>{save();title();};}
-function interact(id){if(id==='far'){toast('附近沒有可互動物件，走向發光標籤。');return;}if(id==='notes'){modal('研究筆記 · '+levels[game.level].name,levels[game.level].notes);return;}if(id==='box'){if(game.level===0){modal('工具箱','已取得 Arduino UNO、Breadboard 與 Jumper Wire。先恢復工作桌能源。');return;}if(!game.collected.includes(game.level)){game.collected.push(game.level);save();audio.tone(780);explore();scene.x=32;}modal('找到元件',`取得 ${levels[game.level].item}。前往維修桌，從元件欄放置到工作區。`,0);return;}if(id==='core'){modal('魔導能源核心',`恢復進度：${game.completed.length} / 4。${game.completed.length===4?'所有電流路徑已連通，出口就緒。':'正確接線能使能源依序回到各個系統。'}`);return;}if(id==='exit'){if(game.completed.length===4){scene?.destroy();app.classList.add('ending');audio.success();setTimeout(()=>{app.classList.remove('ending');results();},1800);}else modal('機械門仍然封鎖',`還有 ${4-game.completed.length} 個系統等待修復。`,1);return;}if(id==='work'){if(game.level>0&&!game.collected.includes(game.level)){toast('先到元件箱取得本關所需元件。');return;}openWorkshop();}}
-function openWorkshop(){scene?.destroy();mode='work';workshop(app,{level:game.level,state:game.states[game.level],audio,onBack:()=>review?results():explore(),onHint:()=>{if(!review){game.hints++;save();}},onTest:r=>{if(!review){game.tests[game.level]++;if(game.tests[game.level]===1)game.first[game.level]=r.ok;if(!r.ok)game.errors.push({level:game.level,message:r.message});save();}},onComplete:()=>{if(review){toast('複習成功！可以返回成果頁或繼續修改接線。');return;}if(game.completed.includes(game.level))return;const l=game.level;game.completed.push(l);if(l===2)audio.tone(880,.8,'square',.15);if(l<3)game.level++;save();explore();scene.x=53;modal('系統修復成功',l===3?'出口感應器已偵測到物體，機關解除封鎖。走到右側機械門，完成你的冒險！':`${levels[l].name}已完成。下一項任務：${levels[game.level].name}。請到元件箱取得新元件。`,0);}});}
-function results(){scene?.destroy();mode='result';review=false;save();document.querySelector('#mission').textContent='任務完成 · 王國的電路守護者';const first=game.first.filter(Boolean).length;app.innerHTML=`<section class="result"><div class="eyebrow">MISSION COMPLETE</div><h1>光芒，重新流動。</h1><p>你修復了魔導實驗室的四大系統，成功逃離密室。</p><div class="stats"><div class="stat"><b>${clock(game.seconds)}</b>總遊玩時間</div><div class="stat"><b>${game.completed.length}/4</b>關卡完成度</div><div class="stat"><b>${Math.round(first/4*100)}%</b>首次測試正確率</div><div class="stat"><b>${game.errors.length} / ${game.hints}</b>錯誤測試 / 提示次數</div></div><p>首次正確率＝第一次按「測試電路」即成功的關卡數 ÷ 4；不代表實際課堂後測成績。</p>${levels.map((l,i)=>`<article class="review"><h2>${l.name}</h2><p>${l.notes}</p><div class="solution">${l.solution.map(w=>w.join(' → ')).join('\n')}</div><p>${game.errors.filter(e=>e.level===i).map(e=>e.message).join('<br>')||'本關未記錄錯誤測試。'}</p><button data-review="${i}">複習本關接線</button></article>`).join('')}<button id="again" class="primary">重新冒險</button> <button id="title">返回標題</button></section>`;app.querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>{review=true;game.level=+b.dataset.review;openWorkshop();});app.querySelector('#again').onclick=()=>{game=fresh();save();explore();};app.querySelector('#title').onclick=title;}
-setInterval(()=>{if(game&&!review&&['explore','work'].includes(mode)&&!document.hidden){game.seconds++;document.querySelector('#timer').textContent=clock(game.seconds);if(game.seconds%10===0)save();if(game.seconds===780)toast('已冒險 13 分鐘。需要時可使用研究提示，時間不會讓任務失敗。');}},1000);title();
+import { levels } from './levels.js';
+import { rooms } from './rooms.js';
+import { AudioEngine } from './audio.js';
+import { SceneController } from './scene.js';
+import { workshop } from './workshop.js';
+import { freshProgress, migrateProgress, doorUnlocked, repairRoom, enterExit } from './progress.js';
+
+const app = document.querySelector('#app'), audio = new AudioEngine();
+let game, scene, mode = 'title', review = null, transitionToken = 0;
+const clock = seconds => `${String(Math.floor(seconds / 60)).padStart(2,'0')}:${String(seconds % 60).padStart(2,'0')}`;
+function toast(message) {
+  const element = document.querySelector('#toast'); element.textContent = message; element.style.display = 'block';
+  clearTimeout(toast.timeout); toast.timeout = setTimeout(() => { element.style.display = 'none'; }, 3500);
+}
+function save() { try { localStorage.setItem('arcane-knight-save', JSON.stringify(game)); } catch {} }
+function load() { try { return migrateProgress(JSON.parse(localStorage.getItem('arcane-knight-save'))); } catch { return null; } }
+function header() {
+  document.querySelector('#mission').textContent = rooms[game.level].name;
+  document.querySelector('#timer').textContent = `${clock(game.seconds)} · ${game.level + 1}/4`;
+  const portrait = document.querySelector('#hero-portrait');
+  portrait.style.backgroundPosition = `${game.completed.includes(game.level) ? 0 : game.seconds > 780 ? 100 : 66.666}% 0`;
+}
+document.querySelector('#mute').onclick = event => { audio.start(); audio.muted = !audio.muted; event.target.textContent = audio.muted ? '♫ 靜音' : '♫ 音效'; };
+document.querySelector('#volume').oninput = event => { audio.volume = +event.target.value; };
+document.querySelector('#closeDialog').onclick = () => document.querySelector('#dialog').close();
+function modal(title, text, face = 2) {
+  scene?.clear();
+  document.querySelector('#dialogContent').innerHTML = `<div class="dialogue"><div class="portrait" style="background-position:${face * 100 / 3}% 0"></div><div><h2>${title}</h2><p>${text}</p></div></div>`;
+  document.querySelector('#dialog').showModal();
+}
+function title() {
+  transitionToken++; scene?.destroy(); mode = 'title';
+  app.innerHTML = `<section class="hero"><div class="hero-content"><div class="eyebrow">FOUR CHAMBERS · ONE WAY OUT</div><h1>電路密室<br><span style="color:#d4a65a">魔導機械騎士</span></h1><p>穿越四座古代密室，搜尋失落的研究筆記。連接每一道電流，讓封鎖的機械門再次開啟。</p><div class="chips"><span>自由探索 × 電路修復</span><span>四個獨立密室</span><span>10–15 分鐘</span></div><button class="primary" id="start">開始冒險</button>${load() ? '<button id="continue">繼續上次旅程</button>' : ''}<p>WASD／方向鍵移動 · E 互動 · Shift 奔跑<br>觸控裝置：四方向控制盤，可同時按兩個方向斜移。</p></div></section>`;
+  document.querySelector('#start').onclick = () => { audio.start(); game = freshProgress(); review = null; save(); explore(); modal('能源中斷！','四間密室依序封鎖。先閱讀研究筆記、找到元件箱，再到維修桌修復電路。修好後，請親自走到機械門離開。',3); };
+  document.querySelector('#continue')?.addEventListener('click', () => { audio.start(); game = load(); review = null; game.escaped ? results() : explore(); });
+}
+function explore(animateUnlock = false) {
+  scene?.destroy(); mode = 'explore'; header();
+  const room = rooms[game.level], unlocked = doorUnlocked(game, game.level), exit = room.objects.find(object => object.id === 'exit');
+  app.innerHTML = `<section class="exploration ${room.theme} ${unlocked ? 'restored' : ''} ${animateUnlock ? 'unlocking' : ''}" data-room="${game.level}">
+    <div class="room-viewport" aria-label="${room.name}，可上下左右探索"><div class="room-world">
+      <img class="room-base" src="${room.background}" alt="${room.name}的斜俯視地板與牆壁">
+      <div class="door-portal ${unlocked ? 'open' : ''}" style="left:${exit.x}px;top:${exit.y-32}px"></div>
+      ${room.objects.map(object => `<img class="room-object object-${object.id} ${object.id === 'exit' && unlocked ? 'unlocked' : ''}" src="${object.id === 'exit' && unlocked ? object.image.replace('.png','-open.png') : object.image}" alt="${object.label}" style="z-index:${object.depth}">
+      <button class="room-hotspot" data-object="${object.id}" style="left:${object.x}px;top:${object.y+15}px" aria-label="${object.label}">${object.id === 'exit' ? (unlocked ? '出口已開啟' : '機械門 · 封鎖') : object.label}</button>`).join('')}
+      <div class="knight-shadow"></div><canvas class="knight" width="96" height="140" aria-label="魔導機械騎士"></canvas>
+    </div></div>
+    <div class="room-caption"><span class="eyebrow">ROOM ${String(game.level+1).padStart(2,'0')}</span><span>${room.description}</span></div>
+    <details class="quest-drawer"><summary>任務 ${unlocked ? '✓' : '◇'}</summary><h3>${room.name}</h3><p>${levels[game.level].goal}</p><ul><li>${game.notes.includes(game.level) ? '✓' : '○'} 閱讀研究筆記</li><li>${game.collected.includes(game.level) ? '✓' : '○'} 蒐集電子元件</li><li>${unlocked ? '✓' : '○'} 修復電路並測試</li><li>前往機械門離開</li></ul><button id="home">儲存並返回標題</button></details>
+    <div class="proximity" role="status"></div>
+    <nav class="explore-controls" aria-label="探索操作"><div class="dpad" aria-label="四方向虛擬控制盤"><button data-move="w" aria-label="向上移動">▲</button><button data-move="a" aria-label="向左移動">◀</button><span></span><button data-move="d" aria-label="向右移動">▶</button><button data-move="s" aria-label="向下移動">▼</button></div><button data-interact class="primary">E 互動</button></nav>
+    <footer class="inventory-bar"><strong>工具袋</strong><span>${game.collected.map(index => rooms[index].supplies).join(' · ') || '尚未取得元件，探索房間尋找收納箱'}</span><small>房間 ${game.level+1}/4 · 已修復 ${game.completed.length}/4</small></footer>
+  </section>`;
+  scene = new SceneController({element:app,room,position:game.positions[game.level],audio,onInteract:interact,onPosition:position=>{game.positions[game.level]=position;}});
+  document.querySelector('#home').onclick = () => { save(); title(); };
+  if (animateUnlock) { audio.success(); toast('機關已解鎖！請走到機械門，按 E 或互動按鈕離開。'); }
+}
+function interact(id) {
+  if (mode !== 'explore') return;
+  const room = rooms[game.level];
+  if (id === 'far') return toast('請先走近設備，再按 E 或互動按鈕。');
+  if (id === 'notes') {
+    if (!game.notes.includes(game.level)) game.notes.push(game.level);
+    save(); modal(`研究筆記 · ${room.name}`,levels[game.level].notes); return;
+  }
+  if (id === 'box') {
+    const owned = game.collected.includes(game.level);
+    if (!owned) game.collected.push(game.level);
+    save(); explore(); audio.tone(780);
+    modal(owned ? '元件已收進工具袋' : '找到電子元件',`${room.supplies}。前往本房間的維修工作桌，開始實際接線。`,0); return;
+  }
+  if (id === 'core') return modal(room.objects.find(object=>object.id==='core').label,doorUnlocked(game,game.level) ? '設備已恢復運作，機械門已解鎖。請走到出口離開。' : levels[game.level].goal);
+  if (id === 'work') {
+    if (!game.collected.includes(game.level)) return toast('先探索元件收納箱，取得本房間的電子元件。');
+    if (!game.notes.includes(game.level)) return toast('先讀取研究筆記，確認接腳與電路規則。');
+    save(); openWorkshop(); return;
+  }
+  if (id === 'exit') {
+    if (!doorUnlocked(game,game.level)) return modal('機械門尚未解鎖','本房間電路尚未完成修復與測試。檢查筆記、元件箱與工作桌。',1);
+    // SceneController checks physical proximity before this transition can be requested.
+    mode = 'transition'; scene.destroy(); const token = ++transitionToken;
+    app.querySelector('.exploration').classList.add('fade-out'); audio.tone(180,.6,'triangle');
+    setTimeout(() => {
+      if (token !== transitionToken) return;
+      enterExit(game); save();
+      if (game.escaped) { audio.success(); results(); } else { explore(); app.querySelector('.exploration').classList.add('fade-in'); }
+    },450);
+  }
+}
+function openWorkshop() {
+  scene?.destroy(); mode = 'work'; const level = review ?? game.level;
+  workshop(app,{level,state:game.states[level],audio,
+    onBack:()=>{save();review!==null?results():explore();},
+    onHint:()=>{if(review===null){game.hints++;save();}},
+    onTest:result=>{if(review===null){game.tests[level]++;if(game.tests[level]===1)game.first[level]=result.ok;if(!result.ok)game.errors.push({level,message:result.message});save();}},
+    onComplete:()=>{
+      if(review!==null){toast('複習成功！可返回成果頁。');return;}
+      repairRoom(game,level);save();explore(true);
+    }
+  });
+}
+function results() {
+  scene?.destroy();mode='result';review=null;save();header();
+  document.querySelector('#mission').textContent='已逃離四間密室';
+  const first=game.first.filter(Boolean).length;
+  app.innerHTML=`<section class="result"><div class="eyebrow">ALL FOUR CHAMBERS RESTORED</div><h1>光芒，重新流動。</h1><p>你修復了四個獨立密室，親自走過最後一道感應之門。</p><div class="stats"><div class="stat"><b>${clock(game.seconds)}</b>總遊玩時間</div><div class="stat"><b>${game.completed.length}/4</b>房間修復進度</div><div class="stat"><b>${Math.round(first/4*100)}%</b>首次測試正確率</div><div class="stat"><b>${game.errors.length} / ${game.hints}</b>錯誤測試 / 提示次數</div></div><p>首次正確率＝首次測試即成功的關卡數 ÷ 4。此為遊戲紀錄，不代表正式學習後測成績。</p>${levels.map((level,i)=>`<article class="review"><h2>${rooms[i].name}</h2><p>${level.notes}</p><div class="solution">${level.solution.map(wire=>wire.join(' → ')).join('\n')}</div><p>${game.errors.filter(error=>error.level===i).map(error=>error.message).join('<br>')||'本關未記錄錯誤測試。'}</p><button data-review="${i}">複習本關接線</button></article>`).join('')}<button id="again" class="primary">重新冒險</button> <button id="title">返回標題</button></section>`;
+  app.querySelectorAll('[data-review]').forEach(button=>{button.onclick=()=>{review=+button.dataset.review;openWorkshop();};});
+  app.querySelector('#again').onclick=()=>{game=freshProgress();save();explore();};
+  app.querySelector('#title').onclick=title;
+}
+setInterval(()=>{if(game&&review===null&&['explore','work'].includes(mode)&&!document.hidden){game.seconds++;header();if(game.seconds%10===0)save();}},1000);
+window.addEventListener('pagehide',()=>{if(game)save();});
+title();

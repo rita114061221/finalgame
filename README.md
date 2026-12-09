@@ -2,9 +2,19 @@
 
 繁體中文、無建置步驟的 HTML/CSS/JavaScript 教育遊戲。執行 `npm start` 後開啟 http://127.0.0.1:4173 。ES modules 需要 HTTP 伺服器，請勿直接用 file:// 開啟。
 
+## 四房間自由探索（2026-12-09 更新）
+
+現有遊戲已改為四個獨立斜俯視密室：魔導能源室、失落照明室、皇家警報室、古代感應之門。每間房間有不同 Blender 場景、物件配置與出口。角色保留使用者原始圖片，以 WASD／四方向鍵移動，斜向速度正規化；觸控控制盤支援同時按兩個方向。Shift 奔跑，E 或互動按鈕操作附近設備。
+
+每房間先閱讀筆記、取得元件，再前往工作桌。修好只解鎖當前房間的門；角色必須親自走到門前互動，才換房或成功逃脫。返回維修前的位置，並保留道具、計時與接線紀錄。舊版存檔會自動補齊房間位置與筆記欄位。
+
+`js/room-geometry.js` 由 Blender 相機投影產生房間與設備座標；`js/rooms.js` 管理故事與房間資料；`js/movement.js` 處理正規化移動、牆壁和圓形角色碰撞；`js/interactions.js` 處理二維距離；`js/progress.js` 管理修復、門鎖及出口狀態。設備與人物依腳底深度排序，手機鏡頭跟隨角色，不將全房間縮成無法操作的小圖。
+
+房間素材重建：以 Blender 背景模式執行 `scripts/build_rooms.py`，輸出四份 `.blend`、背景、獨立設備圖層和門的開關狀態至 `assets/rooms`。參考方向來自使用者提供的 ROOM 01–04 圖片。部署只包含 PNG，原始 Blender 檔保留在儲存庫。
+
 ## 操作
 
-- A/D、左右方向鍵移動；Shift 奔跑；E 互動。手機使用虛擬按鈕。
+- WASD、上下左右方向鍵移動；Shift 奔跑；E 互動。手機使用四方向控制盤。
 - 先閱讀筆記、到元件箱取物，再接近維修桌。點選兩個接腳連線；元件欄先放置本關元件。
 - 電源、LED、被動蜂鳴器、HC-SR04 依序解鎖。最後把測距滑桿調到 20 cm 以內，再到機械門離開。
 - 錯誤可反覆修正；三階段提示不會直接代替接線。進度存在瀏覽器 localStorage，重新冒險會重設。
@@ -25,7 +35,7 @@ Noto Sans TC / Noto Serif TC 從 Google Fonts 載入，網路不可用時回退�
 
 ## 驗證與部署
 
-`npm test` 執行電路回歸測試。GitHub Actions `.github/workflows/pages.yml` 在 main 推送後測試並部署靜態檔案。儲存庫 Settings → Pages 必須選擇 GitHub Actions。部署檔案不含 Blender 原始檔，但儲存庫保留原始檔供修改。
+`npm ci` 安裝開發測試依賴，`npm test` 執行電路、移動、碰撞、門鎖及四房間整合測試。`npx playwright install chromium` 後執行 `npx playwright test`，在桌面、iPad 尺寸及 Pixel 尺寸驗證鍵盤與觸控操作。測試是瀏覽器裝置模擬，並非實體 iPad／Android 硬體驗收。GitHub Actions 在 main 推送後測試並部署靜態檔案；另一個 workflow 保存跨裝置截圖與測試報告。
 
 沒有登入、追蹤、後端或學生個資蒐集。公開發布範圍為使用者指定 GitHub 儲存庫。回滾方式：在 Git 中 revert 對應版本並推送，重新觸發 Pages。部署狀態以 GitHub Actions 與網站 HTTP 結果為準。
 

@@ -2,3 +2,5 @@ node_modules/
 *.log
 *.blend1
 .tools/
+test-results/
+playwright-report/

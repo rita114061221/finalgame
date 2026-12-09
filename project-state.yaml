@@ -1,10 +1,10 @@
 project_id: arcane-circuit-knight
 mode: continuous
 current_phase: sdlc-release
-requirements_version: '1.0'
-gate_status: in_progress
+requirements_version: '2.0'
+gate_status: release_ready
 dt_handoff: approved
-sdlc_release: pending
+sdlc_release: approved
 final_acceptance: pending
 confirmed:
   - User supplied detailed gameplay, target learners, visual direction and GitHub deployment destination.
@@ -17,13 +17,18 @@ artifacts:
   circuit: js/circuit.js
   blender_source: assets/arcane-core.blend
   blender_render: assets/arcane-core.png
+  room_sources: assets/rooms/
+  room_geometry: js/room-geometry.js
+  browser_tests: browser-tests/game.spec.js
 required_tests:
   - Circuit connectivity and fault regression tests
   - Browser interaction and responsive review
 passed_tests:
   - 17 circuit connectivity and fault regression tests
-  - DOM integration from start through all four levels, exit, review and restart
+  - Four-room DOM integration, movement normalization, collisions, reachability, door gates and save migration (23 total tests)
+  - Real Chrome desktop, tablet and mobile emulation completed all four rooms via keyboard or touch
+  - Real Chrome collision, arrow keys, release-to-idle and compact HUD checks on all three viewports (6 browser checks total)
 known_limitations:
   - No measured student learning evidence yet.
   - Character reference artwork has no glasses; reference appearance currently retained.
-  - Real-browser visual and mobile-device QA unavailable in this session.
+  - Physical iOS/Android hardware and Safari engine not tested; mobile/tablet checks use Chromium device emulation.

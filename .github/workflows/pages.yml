@@ -26,10 +26,12 @@ jobs:
       - uses: actions/configure-pages@v5
       - run: |
           mkdir -p dist
-          cp index.html style.css dist/
+          cp index.html style.css rooms.css dist/
           cp -r js 素材 dist/
           mkdir -p dist/assets
           cp assets/*.png dist/assets/
+          mkdir -p dist/assets/rooms
+          cp assets/rooms/*.png dist/assets/rooms/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

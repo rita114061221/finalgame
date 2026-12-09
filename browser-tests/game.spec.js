@@ -1,0 +1,76 @@
+import {test,expect} from '@playwright/test';
+import {rooms} from '../js/rooms.js';import {levels} from '../js/levels.js';import {findPath} from '../tests/navigation.js';
+
+test('explore all four rooms and escape using real browser controls',async({page,context},testInfo)=>{
+ test.setTimeout(240000);
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.clock.install();await page.goto('/');
+ await page.getByRole('button',{name:'開始冒險',exact:true}).click();
+ await page.getByRole('button',{name:'繼續冒險'}).click();
+ await expect(page.locator('.knight')).toBeVisible();
+ const position=()=>page.locator('.knight').evaluate(el=>({x:+el.dataset.x,y:+el.dataset.y}));
+ const touch=testInfo.project.name!=='desktop';const cdp=touch?await context.newCDPSession(page):null;
+ async function hold(key,milliseconds){
+  if(touch){const box=await page.locator(`[data-move="${key}"]`).boundingBox();await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2,id:1}]});}
+  else await page.keyboard.down(key);
+  await page.clock.runFor(milliseconds);
+  if(touch)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.keyboard.up(key);
+ }
+ async function go(room,goal){
+  const raw=findPath(room,await position(),goal),path=[];
+  for(let i=0;i<raw.length;i++){if(i===0||i===raw.length-1||raw[i-1].x!==raw[i+1].x&&raw[i-1].y!==raw[i+1].y)path.push(raw[i]);}
+  for(const target of path){for(let attempt=0;attempt<90;attempt++){
+    const p=await position(),dx=target.x-p.x,dy=target.y-p.y;
+    if(Math.hypot(dx,dy)<5)break;
+    if(attempt===89)throw new Error(`Stuck navigating room ${room.id}: ${JSON.stringify({p,target})}`);
+    const key=Math.abs(dx)>Math.abs(dy)?dx>0?'d':'a':dy>0?'s':'w';
+    await hold(key,Math.max(18,Math.min(500,Math.max(Math.abs(dx),Math.abs(dy))/155*1000)));
+  }}
+ }
+ async function interact(){if(touch)await page.locator('[data-interact]').tap();else await page.keyboard.press('e');}
+ async function close(){await page.getByRole('button',{name:'繼續冒險'}).click();}
+ async function pin(id){const button=page.locator(`[data-id="${id}"]`);await button.scrollIntoViewIfNeeded();if(touch)await button.tap();else await button.click();}
+ // A real diagonal keyboard or multitouch action must move in both axes.
+ const before=await position();
+ if(touch){const a=await page.locator('[data-move=w]').boundingBox(),b=await page.locator('[data-move=d]').boundingBox();await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:a.x+a.width/2,y:a.y+a.height/2,id:1},{x:b.x+b.width/2,y:b.y+b.height/2,id:2}]});await page.clock.runFor(200);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+ else{await page.keyboard.down('w');await page.keyboard.down('d');await page.clock.runFor(200);await page.keyboard.up('w');await page.keyboard.up('d');}
+ const after=await position();expect(after.x).toBeGreaterThan(before.x);expect(after.y).toBeLessThan(before.y);
+ for(let index=0;index<4;index++){
+  const room=rooms[index],get=id=>room.objects.find(o=>o.id===id);
+  await expect(page.locator('.exploration')).toHaveAttribute('data-room',String(index));
+  await go(room,get('exit'));await interact();await expect(page.locator('#dialog')).toBeVisible();await expect(page.locator('#dialog')).toContainText('尚未解鎖');await close();
+  await go(room,get('notes'));await interact();await close();await go(room,get('box'));await interact();await close();
+  await go(room,get('work'));const saved=await position();
+  await page.screenshot({path:testInfo.outputPath(`room-${index}.png`)});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await interact();await expect(page.locator('#test')).toBeVisible();await page.locator('#back').click();
+  const restored=await position();expect(Math.hypot(restored.x-saved.x,restored.y-saved.y)).toBeLessThan(1);
+  await interact();if(index>0)await page.locator('#place').click();
+  if(index===2){await page.locator('#wirelist summary').click();await page.locator('[data-wire="0"]').click();}
+  if(index===1){await page.locator('#test').click();await expect(page.locator('#feedback')).not.toHaveClass(/success/);}
+  for(const [a,b]of levels[index].solution){await pin(a);await pin(b);}
+  await page.screenshot({path:testInfo.outputPath(`circuit-${index}.png`),fullPage:true});
+  await page.locator('#test').click();await expect(page.locator('#feedback')).toHaveClass(/success/);
+  if(index===3){await expect(page.locator('#unlock')).toBeDisabled();await page.locator('#range').focus();await page.keyboard.press('Home');await page.locator('#unlock').click();}else await page.locator('#feedback button').click();
+  await expect(page.locator('.exploration')).toHaveAttribute('data-room',String(index));await expect(page.locator('.result')).toHaveCount(0);
+  await go(room,get('exit'));await interact();await page.clock.runFor(600);
+ }
+ await expect(page.locator('.result')).toBeVisible();await page.screenshot({path:testInfo.outputPath('escaped.png'),fullPage:true});
+ await page.locator('[data-review="1"]').click();await page.locator('#back').click();await expect(page.locator('.result')).toBeVisible();
+ await page.locator('#again').click();await expect(page.locator('.exploration')).toHaveAttribute('data-room','0');expect(errors).toEqual([]);
+});
+
+test('room collision, keyboard arrows, stop-on-release and compact HUD',async({page},testInfo)=>{
+ await page.clock.install();await page.goto('/');await page.locator('#start').click();await page.locator('#closeDialog').click();
+ const pos=()=>page.locator('.knight').evaluate(el=>({x:+el.dataset.x,y:+el.dataset.y}));
+ const core=rooms[0].objects.find(o=>o.id==='core').bounds;
+ await page.keyboard.down('ArrowUp');await page.clock.runFor(2500);await page.keyboard.up('ArrowUp');
+ const stopped=await pos();expect(stopped.y).toBeGreaterThanOrEqual(core.y+core.h+11.5);expect(stopped.y).toBeLessThan(core.y+core.h+17);
+ await page.clock.runFor(200);expect(await pos()).toEqual(stopped);await expect(page.locator('.knight')).toHaveAttribute('data-motion','idle');
+ await page.keyboard.down('ArrowDown');await page.clock.runFor(3000);await page.keyboard.up('ArrowDown');
+ expect((await pos()).y).toBeLessThanOrEqual(rooms[0].bounds.y+rooms[0].bounds.h-11.5);
+ const mission=await page.locator('#mission').boundingBox(),timer=await page.locator('#timer').boundingBox();
+ expect(mission.x+mission.width<=timer.x+1||mission.y+mission.height<=timer.y+1).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.screenshot({path:testInfo.outputPath('hud-and-movement.png')});
+});
