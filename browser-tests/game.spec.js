@@ -39,7 +39,15 @@ test('explore all four rooms and escape using real browser controls',async({page
   const room=rooms[index],get=id=>room.objects.find(o=>o.id===id);
   await expect(page.locator('.exploration')).toHaveAttribute('data-room',String(index));
   await go(room,get('exit'));await interact();await expect(page.locator('#dialog')).toBeVisible();await expect(page.locator('#dialog')).toContainText('尚未解鎖');await close();
-  await go(room,get('notes'));await interact();await close();await go(room,get('box'));await interact();await close();
+  await go(room,get('notes'));await interact();await expect(page.locator('#notebook-dialog')).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath('notebook-'+index+'.png'),fullPage:true});
+  await page.locator('#notebook-dialog .overlay-close').click();await go(room,get('box'));await interact();await page.clock.runFor(1400);
+  await expect(page.locator('#chest-dialog')).not.toHaveAttribute('data-state','opening');
+  await page.screenshot({path:testInfo.outputPath('chest-'+index+'.png')});
+  while(await page.locator('[data-item]').count()){
+   await page.locator('[data-item]').first().click();await page.locator('#take-component').click();await page.clock.runFor(550);
+  }
+  await expect(page.locator('#chest-dialog')).toHaveAttribute('data-state','empty');await page.locator('#chest-dialog .overlay-close').click();
   await go(room,get('work'));const saved=await position();
   await page.screenshot({path:testInfo.outputPath(`room-${index}.png`)});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
@@ -50,6 +58,7 @@ test('explore all four rooms and escape using real browser controls',async({page
   if(index===1){await page.locator('#test').click();await expect(page.locator('#feedback')).not.toHaveClass(/success/);}
   for(const [a,b]of levels[index].solution){await pin(a);await pin(b);}
   await page.screenshot({path:testInfo.outputPath(`circuit-${index}.png`),fullPage:true});
+  const wirePaths=await page.locator('.wire').count();await page.locator('#notebook').click();await page.locator('#notebook-dialog .overlay-close').click();expect(await page.locator('.wire').count()).toBe(wirePaths);
   await page.locator('#test').click();await expect(page.locator('#feedback')).toHaveClass(/success/);
   if(index===3){await expect(page.locator('#unlock')).toBeDisabled();await page.locator('#range').focus();await page.keyboard.press('Home');await page.locator('#unlock').click();}else await page.locator('#feedback button').click();
   await expect(page.locator('.exploration')).toHaveAttribute('data-room',String(index));await expect(page.locator('.result')).toHaveCount(0);

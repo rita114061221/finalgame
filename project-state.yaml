@@ -1,12 +1,13 @@
 project_id: arcane-circuit-knight
 mode: continuous
-current_phase: sdlc-release
-requirements_version: '2.0'
-gate_status: release_ready
+current_phase: sdlc-verify
+requirements_version: '2.1'
+gate_status: development_branch_verified
 dt_handoff: approved
-sdlc_release: approved
+sdlc_release: pending
 final_acceptance: pending
 confirmed:
+  - Phase 1 upgrade is authorized on feature/phase1-interactions; do not merge or deploy main.
   - User supplied detailed gameplay, target learners, visual direction and GitHub deployment destination.
   - User explicitly requires actual Blender use.
 assumptions:
@@ -20,10 +21,16 @@ artifacts:
   room_sources: assets/rooms/
   room_geometry: js/room-geometry.js
   browser_tests: browser-tests/game.spec.js
+  phase1_tests: browser-tests/phase1.spec.js
+  phase1_report: PHASE1-REPORT.md
+  skill_audit: SKILLS-AUDIT.md
+  interaction_assets: assets/interactions/
 required_tests:
   - Circuit connectivity and fault regression tests
   - Browser interaction and responsive review
 passed_tests:
+  - 26 Node circuit, movement, progression, inventory and DOM integration tests passed on Phase 1.
+  - 18 Chrome browser checks passed across desktop, tablet and mobile emulation on Phase 1.
   - 17 circuit connectivity and fault regression tests
   - Four-room DOM integration, movement normalization, collisions, reachability, door gates and save migration (23 total tests)
   - Real Chrome desktop, tablet and mobile emulation completed all four rooms via keyboard or touch
