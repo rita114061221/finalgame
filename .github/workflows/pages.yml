@@ -18,16 +18,28 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: github.ref_name == 'feature/first-person-prototype'
+        with:
+          ref: main
+          path: .tools/published-main
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm ci
       - run: npm test
       - uses: actions/configure-pages@v5
-      - run: |
+      - if: github.ref_name == 'feature/first-person-prototype'
+        run: node scripts/package-prototype3d.mjs .tools/published-main dist
+      - if: github.ref_name != 'feature/first-person-prototype'
+        run: |
           mkdir -p dist
           cp index.html style.css rooms.css interactions.css lost-core.css dist/
           cp -r js 素材 dist/
+          mkdir -p dist/prototype3d/assets
+          cp prototype3d/*.html prototype3d/*.js prototype3d/*.css dist/prototype3d/
+          cp -r prototype3d/vendor prototype3d/utils dist/prototype3d/
+          cp prototype3d/assets/*.glb dist/prototype3d/assets/
           mkdir -p dist/assets
           cp assets/*.png dist/assets/
           mkdir -p dist/assets/rooms

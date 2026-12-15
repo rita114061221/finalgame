@@ -1,5 +1,7 @@
 # 電路密室：失落的魔導核心
 
+第三階段能源機房原型可由 [prototype3d/index.html](prototype3d/index.html) 進入。新增第一人稱移動、3D 開箱、逐件拾取與俯視工作桌。操作、模型來源、跨尺寸實測與待驗證項目見 [第三階段報告](PHASE3-REPORT.md)。
+
 繁體中文、無建置步驟的 HTML/CSS/JavaScript 教育遊戲。執行 `npm start` 後開啟 http://127.0.0.1:4173 。ES modules 需要 HTTP 伺服器，請勿直接用 file:// 開啟。
 
 ## 第二階段 · 失落的魔導核心

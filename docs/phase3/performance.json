@@ -1,0 +1,57 @@
+{
+  "method": "Headless Chrome on development Windows host. Viewport/device emulation, not physical hardware measurements. Six seconds per profile, low quality.",
+  "rows": [
+    {
+      "name": "Desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "quality": "low",
+      "drawCalls": 47,
+      "triangles": 18156,
+      "frames": 367,
+      "medianFrameMs": 16.69999999552965,
+      "fps": 60
+    },
+    {
+      "name": "Chromebook viewport",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "quality": "low",
+      "drawCalls": 47,
+      "triangles": 18156,
+      "frames": 401,
+      "medianFrameMs": 16.69999999552965,
+      "fps": 60
+    },
+    {
+      "name": "iPad emulation",
+      "viewport": {
+        "width": 810,
+        "height": 1080
+      },
+      "quality": "low",
+      "drawCalls": 41,
+      "triangles": 17496,
+      "frames": 430,
+      "medianFrameMs": 16.69999999552965,
+      "fps": 60
+    },
+    {
+      "name": "Pixel emulation",
+      "viewport": {
+        "width": 412,
+        "height": 839
+      },
+      "quality": "low",
+      "drawCalls": 23,
+      "triangles": 16044,
+      "frames": 424,
+      "medianFrameMs": 16.600000001490116,
+      "fps": 60
+    }
+  ]
+}
