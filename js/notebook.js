@@ -1,3 +1,4 @@
+import {chapters as storyChapters} from './campaign.js';
 import {componentImage} from './inventory.js';
 const sketch=(id,caption)=>`<figure class="field-sketch"><img src="${componentImage(id)}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
 const lines=(pairs)=>`<svg class="circuit-diagram" viewBox="0 0 430 ${pairs.length*55+55}" role="img" aria-label="${pairs.map(p=>p.join(' 連接 ')).join('；')}"><rect x="3" y="5" width="122" height="${pairs.length*55+35}" rx="8"/><text x="64" y="29" text-anchor="middle">Arduino UNO</text>${pairs.map(([from,to],i)=>`<text x="64" y="${i*55+63}" text-anchor="middle">${from}</text><path d="M125 ${i*55+58} H265"/><circle cx="125" cy="${i*55+58}" r="4"/><circle cx="265" cy="${i*55+58}" r="4"/><text x="280" y="${i*55+63}">${to}</text>`).join('')}</svg>`;
@@ -28,7 +29,7 @@ export function openNotebook({unlocked,chapter=0,audio,onClose=()=>{}}){
  document.body.append(dialog);dialog.showModal();audio.setFocus('notebook');audio.effect('page');
  const compact=window.matchMedia('(max-width: 650px)'),spread=dialog.querySelector('.book-spread');
  function render(turn=false){
-  const pages=chapters[current].pages;spread.innerHTML=pages.map((p,i)=>`<article class="book-page ${compact.matches&&i!==page?'page-hidden':''}"><div class="chapter-mark">CHAPTER ${current+1} · ${chapters[current].name}</div><h3>${p.title}</h3>${p.html}<small class="folio">${current*2+i+1} / 8</small></article>`).join('');
+  const pages=chapters[current].pages;spread.innerHTML=pages.map((p,i)=>`<article class="book-page ${compact.matches&&i!==page?'page-hidden':''}"><div class="chapter-mark">CHAPTER ${current+1} · ${chapters[current].name}</div><h3>${p.title}</h3>${p.html}${i===0?`<p class="story-margin">騎士手記 · ${storyChapters[current].paper}</p>`: ''}<small class="folio">${current*2+i+1} / 8</small></article>`).join('');
   dialog.querySelector('#book-page').textContent=`第 ${current+1} 章 · ${compact.matches?`第 ${page+1} 頁`:'雙頁閱讀'}`;
   dialog.querySelector('#book-prev').disabled=!(compact.matches&&page>0)&&!unlocked.some(i=>i<current);
   dialog.querySelector('#book-next').disabled=!(compact.matches&&page<1)&&!unlocked.some(i=>i>current);

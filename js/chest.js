@@ -1,4 +1,5 @@
 import {components,chestContents,chestState,chestStatus,collectComponent,componentImage} from './inventory.js';
+import {chapters,mark} from './campaign.js';
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export function openChest({game,room,audio,onSave,onChange,onClose}){
@@ -11,6 +12,15 @@ export function openChest({game,room,audio,onSave,onChange,onClose}){
  dialog.querySelector('.overlay-close').onclick=finish;dialog.addEventListener('cancel',event=>{event.preventDefault();finish();});
  function render(){
   dialog.dataset.state=chestStatus(game,room);status.textContent=state.taken.length===chestContents[room].length?'箱內已空 · 所有元件已收入工具袋':`收納箱已開啟 · 尚有 ${chestContents[room].length-state.taken.length} 個元件`;
+  let lining=dialog.querySelector('.lining');
+  if(!lining && dialog.dataset.state==='empty' && game.story.mode==='adventure'){
+    lining=document.createElement('button');lining.className='lining';dialog.querySelector('.chest-pocket').before(lining);
+    function showLining(){
+      const held=game.story.keepsakes.includes(room);
+      lining.disabled=held;lining.textContent=held?'證物已收藏 · '+chapters[room].keepsake:'打開箱底夾層 · 取出封存證物';
+    }
+    lining.onclick=()=>{mark(game.story.keepsakes,room);audio.effect('pickup');onSave();onChange();showLining();dialog.querySelector('#item-description').textContent=chapters[room].keepsake+'：'+chapters[room].keepsakeText;};showLining();
+  }
   const list=chestContents[room];items.innerHTML=list.map((id,index)=>state.taken.includes(id)?'':`<button class="chest-component" data-item="${id}" style="--item-x:${list.length===1?50:34+index*(32/(list.length-1))}%;--item-y:${id==='jumper'?72:71}%" aria-label="檢視 ${components[id].name}" aria-describedby="item-description"><img src="${componentImage(id)}" alt="${components[id].name}"></button>`).join('');
   items.querySelectorAll('[data-item]').forEach(button=>{
    function inspect(){if(busy)return;active=button.dataset.item;items.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b===button));dialog.querySelector('#item-description').textContent=`${components[active].name} — ${components[active].info}`;take.disabled=false;take.textContent=`拾取 ${components[active].name}`;}

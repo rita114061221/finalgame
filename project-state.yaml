@@ -1,12 +1,13 @@
 project_id: arcane-circuit-knight
 mode: continuous
 current_phase: sdlc-verify
-requirements_version: '2.1'
+requirements_version: '2.2'
 gate_status: development_branch_verified
 dt_handoff: approved
 sdlc_release: pending
 final_acceptance: pending
 confirmed:
+  - Phase 2 builds on verified Phase 1 at d0f55a6 on feature/lost-core-adventure.
   - Phase 1 upgrade is authorized on feature/phase1-interactions; do not merge or deploy main.
   - User supplied detailed gameplay, target learners, visual direction and GitHub deployment destination.
   - User explicitly requires actual Blender use.
@@ -14,6 +15,10 @@ assumptions:
   - This is a fixed-component educational connectivity simulator, not a general SPICE solver.
   - User-selected gameplay and visual direction supersede candidate tournament and style selection.
 artifacts:
+  phase2_report: PHASE2-REPORT.md
+  campaign: js/campaign.js
+  room_rebuild: scripts/build_lost_core.py
+  recovery_evidence: docs/phase2/
   game: index.html
   circuit: js/circuit.js
   blender_source: assets/arcane-core.blend
@@ -29,6 +34,7 @@ required_tests:
   - Circuit connectivity and fault regression tests
   - Browser interaction and responsive review
 passed_tests:
+  - Phase 2 passed 29 Node tests and 27 browser checks in Chrome across desktop and emulated tablet and phone. Both modes completed all four rooms in all three configurations.
   - 26 Node circuit, movement, progression, inventory and DOM integration tests passed on Phase 1.
   - 18 Chrome browser checks passed across desktop, tablet and mobile emulation on Phase 1.
   - 17 circuit connectivity and fault regression tests

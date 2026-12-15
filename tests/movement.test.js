@@ -17,10 +17,10 @@ test('walls, tables and large equipment block movement without tunneling',()=>{
 });
 test('each room has a distinct background/layout and reachable equipment',()=>{
  assert.equal(new Set(rooms.map(r=>r.background)).size,4);assert.equal(new Set(rooms.map(r=>JSON.stringify(r.objects.map(o=>[o.x,o.y])))).size,4);
- for(const room of rooms)for(const id of ['notes','box','work','core','exit']){const object=room.objects.find(o=>o.id===id);assert(object);assert(!blocked(object,room));assert(findPath(room,room.spawn,object).length);assert(canInteract(object,object));assert(!canInteract(object,room.spawn));}
+ for(const room of rooms)for(const id of ['notes','box','work','core','exit','station','archive']){const object=room.objects.find(o=>o.id===id);assert(object);assert(!blocked(object,room));assert(findPath(room,room.spawn,object).length);assert(canInteract(object,object));assert(!canInteract(object,room.spawn));}
 });
 test('repair unlocks only current door, never auto advances; fourth exit requires entry',()=>{
- const state=freshProgress();for(let i=0;i<4;i++){assert.equal(state.level,i);assert(!enterExit(state));repairRoom(state,i);assert(doorUnlocked(state,i));assert.equal(state.level,i);assert(!state.escaped);assert(enterExit(state));}assert(state.escaped);
+ const state=freshProgress();for(let i=0;i<4;i++){assert.equal(state.level,i);assert(!enterExit(state));repairRoom(state,i);assert(!enterExit(state));state.story.relay=true;state.story.records.push(i);assert(doorUnlocked(state,i));assert.equal(state.level,i);assert(!state.escaped);assert(enterExit(state));}assert(state.escaped);
 });
 test('old saves migrate without losing circuits, inventory or elapsed time',()=>{
  const old={...freshProgress(),version:1,level:2,completed:[0,1],collected:[1],seconds:234};delete old.positions;delete old.notes;

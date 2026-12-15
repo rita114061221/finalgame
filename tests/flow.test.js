@@ -20,6 +20,7 @@ test('four rooms: physical navigation, notes/collection, repair, locked doors, e
   const room=rooms[i],object=id=>room.objects.find(o=>o.id===id);assert.equal(+win.document.querySelector('.exploration').dataset.room,i);
   go(room,object('exit'));click('[data-object="exit"]');assert(win.document.querySelector('dialog[open]'));assert.equal(+win.document.querySelector('.exploration').dataset.room,i);close();
   go(room,object('work'));click('[data-object="work"]');assert(!win.document.querySelector('#test'),'must collect first');
+  go(room,object('station'));click('[data-object="station"]');close();
   go(room,object('notes'));click('[data-object="notes"]');close();go(room,object('box'));click('[data-object="box"]');await new Promise(setImmediate);
   while(win.document.querySelector('[data-item]')){win.document.querySelector('[data-item]').click();click('#take-component');await new Promise(setImmediate);}close();
   go(room,object('work'));const before=position();click('[data-object="work"]');click('#back');assert(Math.hypot(before.x-position().x,before.y-position().y)<1,'repair returns exact position');click('[data-object="work"]');
@@ -28,7 +29,9 @@ test('four rooms: physical navigation, notes/collection, repair, locked doors, e
   for(const [a,b]of levels[i].solution){click(`[data-id="${a}"]`);click(`[data-id="${b}"]`);}const wiresBefore=JSON.stringify(win.document.querySelector('svg').innerHTML);click('#notebook');assert(win.document.querySelector('#notebook-dialog'));close();assert.equal(JSON.stringify(win.document.querySelector('svg').innerHTML),wiresBefore);click('#test');assert(win.document.querySelector('#feedback').classList.contains('success'));
   if(i===3){assert(win.document.querySelector('#unlock').disabled);const range=win.document.querySelector('#range');range.value='15';range.dispatchEvent(new win.Event('input'));click('#unlock');}else click('#feedback button');
   assert.equal(+win.document.querySelector('.exploration').dataset.room,i,'repair cannot auto-change room');assert(!win.document.querySelector('.result'));
-  assert(Math.hypot(before.x-position().x,before.y-position().y)<1);go(room,object('exit'));click('[data-object="exit"]');
+  assert(Math.hypot(before.x-position().x,before.y-position().y)<1);if(i===0){go(room,object('core'));click('[data-object="core"]');close();}
+  go(room,object('archive'));click('[data-object="archive"]');close();
+  go(room,object('exit'));click('[data-object="exit"]');if(i<3)close();
  }
  assert(win.document.querySelector('.result'));const saved=JSON.parse(win.localStorage.getItem('arcane-knight-save'));assert(saved.escaped);assert.equal(saved.completed.length,4);assert.equal(saved.collected.length,4);assert.equal(saved.notes.length,4);assert.equal(saved.errors.length,1);
  click('[data-review="1"]');click('#back');assert(win.document.querySelector('.result'));click('#again');assert.equal(+win.document.querySelector('.exploration').dataset.room,0);

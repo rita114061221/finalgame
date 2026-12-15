@@ -74,7 +74,7 @@ export class AudioEngine {
   if(beat%4===0)this.tone([146.83,164.81,130.81,196][room],1.35,'sine',.035,'background');
   if(room===0){this.noise(.8,.07,unstable?380:180,'background',.2);if(unstable&&beat%3===0)this.tone(110,.12,'triangle',.07,'background',.85);}
   if(room===1){this.noise(1.35,.055,600,'background');if(beat%2===0)this.tone(660,.18,'sine',.045,'background',.4);if(unstable&&beat%5===0)this.noise(.45,.065,240,'background',.8);}
-  if(room===2){this.noise(.25,.1,200,'background',beat%2?.3:.65);this.tone(170,.08,'triangle',.055,'background');if(unstable&&beat%4===0){[440,330,440,330].forEach((f,i)=>this.tone(f,.15,'triangle',.07,'background',i*.23));this.onCue?.('環境警報：控制室故障（非 Buzzer 測試聲）');}}
+  if(room===2){this.noise(.25,.1,200,'background',unstable?(beat%2?.3:.65):.5);this.tone(170,.08,'triangle',.055,'background');if(unstable&&beat%4===0){[440,330,440,330].forEach((f,i)=>this.tone(f,.15,'triangle',.07,'background',i*.23));this.onCue?.('環境警報：控制室故障（非 Buzzer 測試聲）');}}
   if(room===3){this.tone(196,1.4,'sine',.055,'background',.02);this.tone(unstable?207.65:246.94,1.35,'sine',.026,'background',.06);if(beat%3===0)this.noise(.8,.06,220,'background',.3);}
  }
  diagnostics(){return {room:this.room,focus:this.focus,restored:this.restored,activeVoices:this.voices.size,backgroundGenerations:[...new Set([...this.voices].filter(v=>v.group==='background').map(v=>v.generation))],testCount:this.testCount,settings:{...this.settings}};}

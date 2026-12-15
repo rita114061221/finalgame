@@ -9,6 +9,10 @@ import { openChest } from './chest.js';
 import { openNotebook } from './notebook.js';
 import { setupAudioControls } from './audio-controls.js';
 
+import {chapters,mark,objective,guideTarget,benchBlock,archiveBlock,apparatusOn,suppliesActive} from './campaign.js';
+import {sceneEffects,questContent,journal,cinematic,diagnose} from './adventure-ui.js';
+
+import {recoveryView,bindComparison,escapeFilm} from './recovery.js';
 const app = document.querySelector('#app'), audio = new AudioEngine();
 let game, scene, mode = 'title', review = null, transitionToken = 0;
 const clock = seconds => `${String(Math.floor(seconds / 60)).padStart(2,'0')}:${String(seconds % 60).padStart(2,'0')}`;
@@ -27,7 +31,22 @@ function header() {
 setupAudioControls(audio);
 if(new URLSearchParams(location.search).has('debug'))window.__arcaneAudio=audio;
 audio.onCue=message=>{const caption=document.querySelector('.sound-caption');if(caption)caption.textContent=message;};
-function notebook(chapter=review??game.level){scene?.clear();save();openNotebook({unlocked:game.notes,chapter,audio});}
+function notebook(chapter=review??game.level){
+  scene?.clear();save();openNotebook({unlocked:game.notes,chapter,audio});
+}
+function tell(title,text,face=2){modal(title,text,face);}
+function coreAction(){
+  const i=game.level,ch=chapters[i],story=game.story;
+  if(i===0&&game.completed.includes(i)&&!story.relay){
+    story.relay=true;save();audio.effect('unlock');explore(true);
+    return tell('繼電器已合上','藍色能源流過主管，升降閘的馬達醒了。控制台現在能讀出事故前最後一次操作。',0);
+  }
+  if(story.mode==='adventure'&&!story.diagnosed.includes(i)){
+    if(!story.stations.includes(i)||!story.keepsakes.includes(i))return tell(ch.core,'先取巡檢工具，並檢查元件箱底的證物，才能辨認故障支路。');
+    return diagnose(game,audio,save,text=>{explore();tell('診斷已記入巡檢表',text,0);});
+  }
+  tell(ch.core,apparatusOn(game,i)?'設備運轉穩定。'+objective(game,i):ch.arrival);
+}
 function refreshInventory(){
  const inventory=app.querySelector('.inventory-bar');if(!inventory)return;inventory.innerHTML=inventoryMarkup(game);
  inventory.querySelector('#inventory-notebook')?.addEventListener('click',()=>notebook());
@@ -36,71 +55,85 @@ function refreshInventory(){
 document.querySelector('#closeDialog').onclick = () => document.querySelector('#dialog').close();
 function modal(title, text, face = 2) {
   scene?.clear();
-  document.querySelector('#dialogContent').innerHTML = `<div class="dialogue"><div class="portrait" style="background-position:${face * 100 / 3}% 0"></div><div><h2>${title}</h2><p>${text}</p></div></div>`;
+  document.querySelector('#dialogContent').innerHTML = `<div class="dialogue"><div class="portrait" style="background-position:${face * 100 / 3}% 0"></div><div><h2>${title}</h2><div class="speech-body">${text}</div></div></div>`;
   document.querySelector('#dialog').showModal();
 }
 function title() {
   transitionToken++; scene?.destroy(); mode = 'title';audio.setRoom(-1);audio.setFocus('title');
-  app.innerHTML = `<section class="hero"><div class="hero-content"><div class="eyebrow">FOUR CHAMBERS · ONE WAY OUT</div><h1>電路密室<br><span style="color:#d4a65a">魔導機械騎士</span></h1><p>穿越四座古代密室，搜尋失落的研究筆記。連接每一道電流，讓封鎖的機械門再次開啟。</p><div class="chips"><span>自由探索 × 電路修復</span><span>四個獨立密室</span><span>10–15 分鐘</span></div><button class="primary" id="start">開始冒險</button>${load() ? '<button id="continue">繼續上次旅程</button>' : ''}<p>WASD／方向鍵移動 · E 互動 · Shift 奔跑<br>觸控裝置：四方向控制盤，可同時按兩個方向斜移。</p></div></section>`;
-  document.querySelector('#start').onclick = () => { audio.start(); game = freshProgress(); review = null; save(); explore(); modal('能源中斷！','四間密室依序封鎖。先閱讀研究筆記、找到元件箱，再到維修桌修復電路。修好後，請親自走到機械門離開。',3); };
+  app.innerHTML = `<section class="hero lost-hero"><div class="hero-content"><div class="eyebrow">CIRCUIT ESCAPE ROOM · THE LOST ARCANE CORE</div><h1>電路密室<br><span style="color:#d4a65a">失落的魔導核心</span></h1><p>事故發生前，有人剪斷了總控制線。找回散落的手記，沿四條電路追查地下實驗室的最後一筆命令。</p><fieldset class="mode-select"><legend>選擇旅程</legend><label><input type="radio" name="route" value="classroom" checked><b>課堂模式</b><small>10–15 分鐘 · 探索與分級接線提示</small></label><label><input type="radio" name="route" value="adventure"><b>完整冒險</b><small>18–22 分鐘 · 箱底證物與故障量測</small></label></fieldset><button class="primary" id="start">開始冒險</button>${load() ? '<button id="continue">繼續上次旅程</button>' : ''}<p>WASD／方向鍵移動 · E 互動 · Shift 奔跑<br>觸控裝置：四方向控制盤，可同時按兩個方向斜移。</p></div></section>`;
+  document.querySelector('#start').onclick = () => { audio.start(); game = freshProgress(app.querySelector('input[name=route]:checked')?.value); review = null; save(); explore(); modal('地下實驗室 · 事故當夜','「最後一道門也關了……我的手記呢？」四座控制台依序失去回應。從地下能源機房的工具架開始調查。',3);document.querySelector('#dialogContent').insertAdjacentHTML('afterbegin',cinematic('prologue')); };
   document.querySelector('#continue')?.addEventListener('click', () => { audio.start(); game = load(); review = null; game.escaped ? results() : explore(); });
 }
 function explore(animateUnlock = false) {
-  scene?.destroy(); mode = 'explore'; header();audio.setRoom(game.level,doorUnlocked(game,game.level));audio.setFocus('explore');
+  scene?.destroy(); mode = 'explore'; header();audio.setRoom(game.level,apparatusOn(game,game.level));audio.setFocus('explore');
   const room = rooms[game.level], unlocked = doorUnlocked(game, game.level), exit = room.objects.find(object => object.id === 'exit');
-  app.innerHTML = `<section class="exploration ${room.theme} ${unlocked ? 'restored' : ''} ${animateUnlock ? 'unlocking' : ''}" data-room="${game.level}">
-    <div class="room-viewport" aria-label="${room.name}，可上下左右探索"><div class="room-world">
+  app.innerHTML = `<section style="--scene-mask:url('${room.background}')" class="exploration ${room.theme} ${unlocked ? 'restored' : ''} ${animateUnlock ? 'unlocking' : ''}" data-room="${game.level}" data-apparatus="${apparatusOn(game,game.level)}" data-supply="${suppliesActive(game,game.level)}" data-passage="${unlocked}">
+    <div class="room-viewport" aria-label="${room.name}，可上下左右探索"><div class="room-world" style="--gate-x:${exit.x}px;--gate-y:${exit.y-98}px">
       <img class="room-base" src="${room.background}" alt="${room.name}的斜俯視地板與牆壁">
-      <div class="door-portal ${unlocked ? 'open' : ''}" style="left:${exit.x}px;top:${exit.y-32}px"></div>
-      ${room.objects.map(object => `<img class="room-object object-${object.id} ${object.id === 'exit' && unlocked ? 'unlocked' : ''}" src="${object.id === 'exit' && unlocked ? object.image.replace('.png','-open.png') : object.image}" alt="${object.label}" style="z-index:${object.depth}">
-      <button class="room-hotspot" data-object="${object.id}" style="left:${object.x}px;top:${object.y+15}px" aria-label="${object.label}">${object.id === 'exit' ? (unlocked ? '出口已開啟' : '機械門 · 封鎖') : object.label}</button>`).join('')}
-      <div class="knight-shadow"></div><canvas class="knight" width="96" height="140" aria-label="魔導機械騎士"></canvas>
+      ${sceneEffects(game)}<div class="door-portal ${unlocked ? 'open' : ''}" style="left:${exit.x}px;top:${exit.y-32}px"></div>
+      ${room.objects.map(object => `<img class="room-object object-${object.id} ${object.id === 'exit' && unlocked ? 'unlocked' : ''}" src="${object.image}" alt="${object.label}" style="z-index:${object.depth}">
+      <button class="room-hotspot ${game.story.mode==='classroom'&&guideTarget(game,room.id)===object.id?'guided-target':''}" data-object="${object.id}" style="left:${object.x}px;top:${object.y+15}px" aria-label="${object.label}">${object.id === 'exit' ? (unlocked ? '出口已開啟' : room.id===1?'舊書架':object.label+' · 封鎖') : object.id==='archive' && room.id===1 && !apparatusOn(game,1)?'未顯影石壁':object.label}</button>`).join('')}
+      <div class="room-shading"></div><div class="knight-shadow"></div><canvas class="knight" width="96" height="140" aria-label="魔導機械騎士"></canvas>
     </div></div>
-    <div class="room-caption"><span class="eyebrow">ROOM ${String(game.level+1).padStart(2,'0')}</span><span>${room.description}</span></div>
-    <details class="quest-drawer"><summary>任務 ${unlocked ? '✓' : '◇'}</summary><h3>${room.name}</h3><p>${levels[game.level].goal}</p><ul><li>${game.notes.includes(game.level) ? '✓' : '○'} 閱讀研究筆記</li><li>${game.collected.includes(game.level) ? '✓' : '○'} 蒐集電子元件</li><li>${unlocked ? '✓' : '○'} 修復電路並測試</li><li>前往機械門離開</li></ul><button id="home">儲存並返回標題</button></details>
-    <div class="sound-caption">${unlocked?'設備運轉穩定 · 故障已排除':['環境：機械震動與蒸氣','環境：遠風、水滴與電流','環境：齒輪與間歇警報（非 Buzzer 測試）','環境：古代機械與能源共鳴'][game.level]}</div>
+    <div class="room-caption"><span class="eyebrow">ROOM ${String(game.level+1).padStart(2,'0')}</span><span>${game.story.mode==='classroom'?objective(game,room.id):chapters[room.id].english}</span></div>
+    <details class="quest-drawer"><summary>任務 ${unlocked ? '✓' : '◇'}</summary>${questContent(game)}</details>
+    <div class="sound-caption">${apparatusOn(game,game.level)?'設備運轉穩定 · 故障已排除':['環境：機械震動與蒸氣','環境：遠風、水滴與電流','環境：齒輪與間歇警報（非 Buzzer 測試）','環境：古代機械與能源共鳴'][game.level]}</div>
     <div class="proximity" role="status"></div>
     <nav class="explore-controls" aria-label="探索操作"><div class="dpad" aria-label="四方向虛擬控制盤"><button data-move="w" aria-label="向上移動">▲</button><button data-move="a" aria-label="向左移動">◀</button><span></span><button data-move="d" aria-label="向右移動">▶</button><button data-move="s" aria-label="向下移動">▼</button></div><button data-interact class="primary">E 互動</button></nav>
-    <footer class="inventory-bar"><strong>工具袋</strong><span>${game.collected.map(index => rooms[index].supplies).join(' · ') || '尚未取得元件，探索房間尋找收納箱'}</span><small>房間 ${game.level+1}/4 · 已修復 ${game.completed.length}/4</small></footer>
+    <footer class="inventory-bar" aria-label="工具袋"></footer>
   </section>`;
-  scene = new SceneController({element:app,room,position:game.positions[game.level],audio,onInteract:interact,onPosition:position=>{game.positions[game.level]=position;}});
+  scene = new SceneController({element:app,room,guide:game.story.mode==='classroom'?guideTarget(game,room.id):null,position:game.positions[game.level],audio,onInteract:interact,onPosition:position=>{game.positions[game.level]=position;}});
   refreshInventory();
+  document.querySelector('#journal').onclick=()=>tell('沿途調查紀錄',journal(game));
+  app.querySelector('#compare')?.addEventListener('click',()=>compareRoom(game.level));
   document.querySelector('#home').onclick = () => { save(); title(); };
-  if (animateUnlock) { audio.effect('unlock'); toast('機關已解鎖！請走到機械門，按 E 或互動按鈕離開。'); }
+  if (animateUnlock) { audio.effect(unlocked?'unlock':'pickup'); toast(objective(game,game.level)); }
 }
 function interact(id) {
   if (mode !== 'explore') return;
   const room = rooms[game.level];
   if (id === 'far') return toast('請先走近設備，再按 E 或互動按鈕。');
+  const i=game.level,ch=chapters[i];
+  if(id==='station'){
+    const had=game.story.stations.includes(i);mark(game.story.stations,i);save();explore();
+    return tell(had?ch.station:'取得 '+ch.tool,ch.stationText,2);
+  }
+  if(id==='archive'){
+    const block=archiveBlock(game,i);if(block)return tell(ch.archive,block,2);
+    const first=!game.story.records.includes(i);mark(game.story.records,i);save();explore(first);
+    return tell(ch.discovery,ch.archiveText,3);
+  }
   if (id === 'notes') {
     if (!game.notes.includes(game.level)) game.notes.push(game.level);
-    save();refreshInventory();notebook();return;
+    save();explore();notebook();return;
   }
   if (id === 'box') {
     scene.clear();openChest({game,room:game.level,audio,onSave:save,onChange:refreshInventory,onClose:()=>explore()});return;
   }
-  if (id === 'core') return modal(room.objects.find(object=>object.id==='core').label,doorUnlocked(game,game.level) ? '設備已恢復運作，機械門已解鎖。請走到出口離開。' : levels[game.level].goal);
+  if(id==='core')return coreAction();
   if (id === 'work') {
-    if (!game.collected.includes(game.level)) return toast('先探索元件收納箱，取得本房間的電子元件。');
-    if (!game.notes.includes(game.level)) return toast('先讀取研究筆記，確認接腳與電路規則。');
+    const block=benchBlock(game,game.level);if(block)return toast(block);
     save(); openWorkshop(); return;
   }
   if (id === 'exit') {
-    if (!doorUnlocked(game,game.level)) return modal('機械門尚未解鎖','本房間電路尚未完成修復與測試。檢查筆記、元件箱與工作桌。',1);
+    if (!doorUnlocked(game,game.level)) return modal('機械門尚未解鎖',objective(game,i),1);
     // SceneController checks physical proximity before this transition can be requested.
     mode = 'transition'; scene.destroy(); const token = ++transitionToken;
     app.querySelector('.exploration').classList.add('fade-out'); audio.setRoom(-1);audio.effect('unlock');
     setTimeout(() => {
       if (token !== transitionToken) return;
       enterExit(game); save();
-      if (game.escaped) { audio.success(); results(); } else { explore(); app.querySelector('.exploration').classList.add('fade-in'); }
+      if (game.escaped) { audio.success(); results(); } else {
+        explore();app.querySelector('.exploration').classList.add('fade-in');
+        tell(rooms[game.level].name,ch.transition+'<br><br>「'+chapters[game.level].arrival+'」',2);
+      }
     },450);
   }
 }
 function openWorkshop() {
   scene?.destroy(); mode = 'work'; const level = review ?? game.level;audio.setRoom(level,doorUnlocked(game,level));audio.setFocus('work');
   workshop(app,{level,state:game.states[level],audio,
-    onNotebook:()=>notebook(level),
+    onNotebook:()=>notebook(level),adventure:game.story.mode==='adventure',
     onBack:()=>{save();review!==null?results():explore();},
     onHint:()=>{if(review===null){game.hints++;save();}},
     onTest:result=>{if(review===null){game.tests[level]++;if(game.tests[level]===1)game.first[level]=result.ok;if(!result.ok)game.errors.push({level,message:result.message});save();}},
@@ -110,13 +143,19 @@ function openWorkshop() {
     }
   });
 }
+function compareRoom(level){
+  tell(rooms[level].name+' · 修復前後',recoveryView(level),0);
+  bindComparison(document.querySelector('#dialogContent'));
+}
 function results() {
   scene?.destroy();mode='result';review=null;save();header();audio.setRoom(-1);audio.setFocus('result');
   document.querySelector('#mission').textContent='已逃離四間密室';
   const first=game.first.filter(Boolean).length;
-  app.innerHTML=`<section class="result"><div class="eyebrow">ALL FOUR CHAMBERS RESTORED</div><h1>光芒，重新流動。</h1><p>你修復了四個獨立密室，親自走過最後一道感應之門。</p><div class="stats"><div class="stat"><b>${clock(game.seconds)}</b>總遊玩時間</div><div class="stat"><b>${game.completed.length}/4</b>房間修復進度</div><div class="stat"><b>${Math.round(first/4*100)}%</b>首次測試正確率</div><div class="stat"><b>${game.errors.length} / ${game.hints}</b>錯誤測試 / 提示次數</div></div><p>首次正確率＝首次測試即成功的關卡數 ÷ 4。此為遊戲紀錄，不代表正式學習後測成績。</p>${levels.map((level,i)=>`<article class="review"><h2>${rooms[i].name}</h2><p>${level.notes}</p><div class="solution">${level.solution.map(wire=>wire.join(' → ')).join('\n')}</div><p>${game.errors.filter(error=>error.level===i).map(error=>error.message).join('<br>')||'本關未記錄錯誤測試。'}</p><button data-review="${i}">複習本關接線</button></article>`).join('')}<button id="again" class="primary">重新冒險</button> <button id="title">返回標題</button></section>`;
+  app.innerHTML=`<section class="result"><div class="eyebrow">ALL FOUR CHAMBERS RESTORED</div>${cinematic('epilogue')}<h1>四道門外的晨光</h1><p>${chapters[3].transition}</p><p>你找回 ${game.story.records.length} 份事故紀錄，使四套設備重新獨立控制。${game.story.mode==='adventure'?'已驗證 '+game.story.diagnosed.length+' 份故障診斷。':''}</p><div class="stats"><div class="stat"><b>${clock(game.seconds)}</b>總遊玩時間</div><div class="stat"><b>${game.completed.length}/4</b>房間修復進度</div><div class="stat"><b>${Math.round(first/4*100)}%</b>首次測試正確率</div><div class="stat"><b>${game.errors.length} / ${game.hints}</b>錯誤測試 / 提示次數</div></div><p>首次正確率＝首次測試即成功的關卡數 ÷ 4。此為遊戲紀錄，不代表正式學習後測成績。</p>${levels.map((level,i)=>`<article class="review"><h2>${rooms[i].name}</h2><p>${level.notes}</p><div class="solution">${level.solution.map(wire=>wire.join(' → ')).join('\n')}</div><p>${game.errors.filter(error=>error.level===i).map(error=>error.message).join('<br>')||'本關未記錄錯誤測試。'}</p><button data-review="${i}">複習本關接線</button> <button data-compare="${i}">比較修復前後</button></article>`).join('')}<button id="again" class="primary">重新冒險</button> <button id="title">返回標題</button></section>`;
+  escapeFilm(app.querySelector('.epilogue'));
+  app.querySelectorAll('[data-compare]').forEach(button=>button.onclick=()=>compareRoom(Number(button.dataset.compare)));
   app.querySelectorAll('[data-review]').forEach(button=>{button.onclick=()=>{review=+button.dataset.review;openWorkshop();};});
-  app.querySelector('#again').onclick=()=>{game=freshProgress();save();explore();};
+  app.querySelector('#again').onclick=()=>{game=freshProgress(game.story.mode);save();explore();};
   app.querySelector('#title').onclick=title;
 }
 setInterval(()=>{if(game&&review===null&&['explore','work'].includes(mode)&&!document.hidden){game.seconds++;header();if(game.seconds%10===0)save();}},1000);

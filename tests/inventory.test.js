@@ -10,7 +10,7 @@ test('each room chest requires opening and individual, unique pickup',()=>{
   for(const id of chestContents[room]){assert(collectComponent(game,room,id));assert(!collectComponent(game,room,id));}
   assert.equal(chestStatus(game,room),'empty');assert(game.collected.includes(room));
  }
- assert.equal(game.chests.flatMap(c=>c.taken).length,7);
+ assert.equal(game.chests.flatMap(c=>c.taken).length,10);
 });
 test('partial pickup survives save and reload without granting full room bundle',()=>{
  const game=freshProgress();chestState(game,0).opened=true;collectComponent(game,0,'uno');

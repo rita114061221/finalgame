@@ -1,7 +1,7 @@
 name: Browser gameplay verification
 on:
   push:
-    branches: [main, feature/phase1-interactions]
+    branches: [main, feature/phase1-interactions, feature/lost-core-adventure]
   workflow_dispatch:
 permissions:
   contents: read

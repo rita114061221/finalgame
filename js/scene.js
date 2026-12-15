@@ -2,7 +2,7 @@ import { direction, move, blocked } from './movement.js';
 import { nearestObject, canInteract } from './interactions.js';
 
 let spritePromise;
-function characterSheet() {
+export function characterSheet() {
   spritePromise ??= new Promise(resolve => {
     const image = new Image();
     image.onload = () => {
@@ -23,9 +23,9 @@ function characterSheet() {
 }
 
 export class SceneController {
-  constructor({ element, room, position, onInteract, onPosition, audio }) {
+  constructor({ element, room, guide=null, position, onInteract, onPosition, audio }) {
     this.element = element; this.room = room; this.onInteract = onInteract; this.onPosition = onPosition;
-    this.audio = audio; this.position = position && !blocked(position, room) ? { ...position } : { ...room.spawn };
+    this.guide=room.objects.find(object=>object.id===guide);this.audio = audio; this.position = position && !blocked(position, room) ? { ...position } : { ...room.spawn };
     this.dir = 1; this.keys = new Set(); this.pointers = new Map(); this.clock = 0;
     this.viewport = element.querySelector('.room-viewport'); this.world = element.querySelector('.room-world');
     this.canvas = element.querySelector('.knight'); this.ctx = this.canvas.getContext('2d');
@@ -100,7 +100,14 @@ export class SceneController {
     }
     const near = nearestObject(this.room, this.position);
     this.element.querySelectorAll('[data-object]').forEach(button => button.classList.toggle('near', button.dataset.object === near?.id));
-    this.element.querySelector('.proximity').textContent = near ? `E · ${near.label}` : 'WASD／方向鍵探索 · 靠近設備互動';
+    const prompt=this.element.querySelector('.proximity');
+    if(near){prompt.textContent='E · '+near.label;}
+    else if(this.guide){
+      const dx=this.guide.x-x,dy=this.guide.y-y;
+      const directions=['東','東南','南','西南','西','西北','北','東北'];
+      const heading=(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8;
+      prompt.textContent=this.guide.label+' · 往'+directions[heading]+'方';
+    }else{prompt.textContent='WASD／方向鍵探索 · 靠近設備互動';}
     this.element.querySelector('[data-interact]').textContent = near ? `互動 · ${near.label}` : 'E 互動';
     const width = this.viewport.clientWidth || 1200, height = this.viewport.clientHeight || 800;
     const scale = Math.max(.62, Math.min(width/1200,height/800));

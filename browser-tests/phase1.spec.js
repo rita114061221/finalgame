@@ -22,7 +22,7 @@ test('partial chest ownership persists across closing and reload; no duplicates'
  const save=await page.evaluate(()=>JSON.parse(localStorage.getItem('arcane-knight-save')));expect(save.chests[0].taken).toEqual(['uno','breadboard','jumper']);expect(save.collected).toEqual([0]);
 });
 test('notebook chapters, page navigation, touch-sized controls and circuit preservation',async({page},info)=>{
- await seed(page,2,'work',game=>{game.notes=[0,1,2];game.collected=[0,1,2];delete game.chests;game.version=2;game.states[2]={placed:true,wires:[['D6','a1'],['c1','BZ.+']]};});
+ await seed(page,2,'work',game=>{game.notes=[0,1,2];game.collected=[0,1,2];delete game.chests;delete game.story;game.version=2;game.states[2]={placed:true,wires:[['D6','a1'],['c1','BZ.+']]};});
  await page.locator('[data-interact]').click();const original=await page.locator('.board').innerHTML();
  await page.locator('#notebook').click();await page.locator('.book-index summary').click();await expect(page.locator('[data-chapter="3"]')).toBeDisabled();await page.locator('[data-chapter="0"]').click();
  await expect(page.locator('#book-page')).toContainText('第 1 章');await page.locator('#book-next').click();
@@ -52,14 +52,14 @@ test('audio unlock, live mix/mute, room fade cleanup and buzzer condition gate',
  }
  await page.evaluate(()=>window.__arcaneAudio.setRoom(-1));await page.waitForTimeout(650);expect(await page.evaluate(()=>window.__arcaneAudio.diagnostics().backgroundGenerations)).toEqual([]);
  // Replay an actual Buzzer task through pins. Incorrect supply must never emit the test tone.
- const state=freshProgress();state.level=2;state.collected=[0,1,2];state.notes=[0,1,2];delete state.chests;state.version=2;state.positions[2]={...rooms[2].objects.find(o=>o.id==='work')};
+ const state=freshProgress();state.level=2;state.collected=[0,1,2];state.notes=[0,1,2];delete state.chests;delete state.story;state.version=2;state.positions[2]={...rooms[2].objects.find(o=>o.id==='work')};
  await page.addInitScript(state=>localStorage.setItem('arcane-knight-save',JSON.stringify(state)),state);await page.reload();await page.locator('#continue').click();await page.locator('[data-interact]').click();await page.locator('#place').click();
  expect(await page.evaluate(()=>window.__arcaneAudio.focus)).toBe('work');
  await page.locator('#test').click();expect(await page.evaluate(()=>window.__arcaneAudio.testCount)).toBe(0);
  await page.locator('#wirelist summary').click();await page.locator('[data-wire="0"]').click();
  for(const wire of levels[2].solution)for(const id of wire)await page.locator(`[data-id="${id}"]`).click();
  await page.locator('#test').click();await expect(page.locator('.buzzer-test-label')).toBeVisible();expect(await page.evaluate(()=>window.__arcaneAudio.testCount)).toBe(1);expect(await page.evaluate(()=>window.__arcaneAudio.restored)).toBe(true);
- await page.locator('#mute').click();await page.locator('#feedback button').click();await expect(page.locator('.exploration')).toHaveClass(/restored/);
+ await page.locator('#mute').click();await page.locator('#feedback button').click();await expect(page.locator('.exploration')).toHaveAttribute('data-apparatus','true');
 });
 test('synthesized buzzer produces the intended 880 Hz waveform, with bounded level',async({page})=>{
  await page.goto('/');

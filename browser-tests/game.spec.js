@@ -1,10 +1,11 @@
 import {test,expect} from '@playwright/test';
 import {rooms} from '../js/rooms.js';import {levels} from '../js/levels.js';import {findPath} from '../tests/navigation.js';
 
-test('explore all four rooms and escape using real browser controls',async({page,context},testInfo)=>{
+for(const route of ['classroom','adventure']) test(route+' • explore all four rooms and escape using real browser controls',async({page,context},testInfo)=>{
  test.setTimeout(240000);
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.clock.install();await page.goto('/');
+ await page.locator('input[name=route][value='+route+']').check();
  await page.getByRole('button',{name:'開始冒險',exact:true}).click();
  await page.getByRole('button',{name:'繼續冒險'}).click();
  await expect(page.locator('.knight')).toBeVisible();
@@ -39,6 +40,7 @@ test('explore all four rooms and escape using real browser controls',async({page
   const room=rooms[index],get=id=>room.objects.find(o=>o.id===id);
   await expect(page.locator('.exploration')).toHaveAttribute('data-room',String(index));
   await go(room,get('exit'));await interact();await expect(page.locator('#dialog')).toBeVisible();await expect(page.locator('#dialog')).toContainText('尚未解鎖');await close();
+  await go(room,get('station'));await interact();await expect(page.locator('#dialog')).toContainText('取得');await close();
   await go(room,get('notes'));await interact();await expect(page.locator('#notebook-dialog')).toBeVisible();
   await page.screenshot({path:testInfo.outputPath('notebook-'+index+'.png'),fullPage:true});
   await page.locator('#notebook-dialog .overlay-close').click();await go(room,get('box'));await interact();await page.clock.runFor(1400);
@@ -47,7 +49,14 @@ test('explore all four rooms and escape using real browser controls',async({page
   while(await page.locator('[data-item]').count()){
    await page.locator('[data-item]').first().click();await page.locator('#take-component').click();await page.clock.runFor(550);
   }
-  await expect(page.locator('#chest-dialog')).toHaveAttribute('data-state','empty');await page.locator('#chest-dialog .overlay-close').click();
+  await expect(page.locator('#chest-dialog')).toHaveAttribute('data-state','empty');if(route==='adventure'){await page.locator('.lining').click();await expect(page.locator('.lining')).toBeDisabled();}
+  await page.locator('#chest-dialog .overlay-close').click();
+  if(route==='adventure'){
+   await go(room,get('core'));await interact();
+   await page.locator('[data-fix="0"]').click();await expect(page.locator('.diagnostic-feedback')).toContainText('證據');
+   await page.locator('[data-probe="'+[1,2,1,1][index]+'"]').click();
+   await page.locator('[data-fix="'+[0,1,2,1][index]+'"]').click();await close();
+  }
   await go(room,get('work'));const saved=await position();
   await page.screenshot({path:testInfo.outputPath(`room-${index}.png`)});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
@@ -62,7 +71,12 @@ test('explore all four rooms and escape using real browser controls',async({page
   await page.locator('#test').click();await expect(page.locator('#feedback')).toHaveClass(/success/);
   if(index===3){await expect(page.locator('#unlock')).toBeDisabled();await page.locator('#range').focus();await page.keyboard.press('Home');await page.locator('#unlock').click();}else await page.locator('#feedback button').click();
   await expect(page.locator('.exploration')).toHaveAttribute('data-room',String(index));await expect(page.locator('.result')).toHaveCount(0);
-  await go(room,get('exit'));await interact();await page.clock.runFor(600);
+  if(index===0){await go(room,get('core'));await interact();await close();}
+  await expect(page.locator('.exploration')).toHaveAttribute('data-apparatus','true');
+  await go(room,get('archive'));await interact();await expect(page.locator('#dialog')).toContainText('紀錄 0'+(index+1));await close();
+  await expect(page.locator('.exploration')).toHaveAttribute('data-passage','true');
+  await page.clock.runFor(1250);await page.screenshot({path:testInfo.outputPath('restored-'+index+'.png')});
+  await go(room,get('exit'));await interact();await page.clock.runFor(600);if(index<3)await close();
  }
  await expect(page.locator('.result')).toBeVisible();await page.screenshot({path:testInfo.outputPath('escaped.png'),fullPage:true});
  await page.locator('[data-review="1"]').click();await page.locator('#back').click();await expect(page.locator('.result')).toBeVisible();
