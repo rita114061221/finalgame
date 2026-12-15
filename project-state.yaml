@@ -1,12 +1,13 @@
 project_id: arcane-circuit-knight
 mode: continuous
 current_phase: sdlc-verify
-requirements_version: '2.2'
+requirements_version: '3.0'
 gate_status: development_branch_verified
 dt_handoff: approved
-sdlc_release: pending
+sdlc_release: prototype3d_published
 final_acceptance: pending
 confirmed:
+  - Phase 3 publishes one isolated first-person room at /prototype3d/ while packaging the existing main website intact.
   - Phase 2 builds on verified Phase 1 at d0f55a6 on feature/lost-core-adventure.
   - Phase 1 upgrade is authorized on feature/phase1-interactions; do not merge or deploy main.
   - User supplied detailed gameplay, target learners, visual direction and GitHub deployment destination.
@@ -15,6 +16,8 @@ assumptions:
   - This is a fixed-component educational connectivity simulator, not a general SPICE solver.
   - User-selected gameplay and visual direction supersede candidate tournament and style selection.
 artifacts:
+  phase3_report: PHASE3-REPORT.md
+  prototype3d: prototype3d/index.html
   phase2_report: PHASE2-REPORT.md
   campaign: js/campaign.js
   room_rebuild: scripts/build_lost_core.py
@@ -34,6 +37,7 @@ required_tests:
   - Circuit connectivity and fault regression tests
   - Browser interaction and responsive review
 passed_tests:
+  - Phase 3 passed 30 Node tests and six Chrome checks across desktop, tablet and mobile emulation. All three configurations completed the first-person energy room.
   - Phase 2 passed 29 Node tests and 27 browser checks in Chrome across desktop and emulated tablet and phone. Both modes completed all four rooms in all three configurations.
   - 26 Node circuit, movement, progression, inventory and DOM integration tests passed on Phase 1.
   - 18 Chrome browser checks passed across desktop, tablet and mobile emulation on Phase 1.

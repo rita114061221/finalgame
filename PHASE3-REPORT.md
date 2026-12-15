@@ -2,6 +2,8 @@
 
 獨立分支 `feature/first-person-prototype`，以第二階段 `e420942` 為起點。原型入口為 `/prototype3d/index.html`，使用自己的 `arcane-prototype3d-v1` 存檔。第一、二階段的接線判定、研究手冊與 Audio Manager 已有可用模組，本次直接整合這些功能。
 
+已發布至 [第一人稱能源機房](https://rita114061221.github.io/finalgame/prototype3d/)。Pages 部署環境額外允許 `feature/first-person-prototype` 分支，這個分支的部署流程會擷取 main 的既有 2D 網站，再加入原型。線上首頁內容與原 main 版本比對一致，換行格式不同。[發布紀錄](https://github.com/rita114061221/finalgame/actions/runs/49593364274) · [線上實測畫面](docs/phase3/online.png)
+
 ## 遊玩與操作
 
 開箱後，靠近箱緣、低頭瞄準元件，逐一拾取。到書架拿起研究手冊，讀取北牆控制紀錄，再前往工作桌接線。將 5V 接到任一 P 孔、GND 接到任一 N 孔，通過測試後返回房間，啟動核心並親自走到門前離開。
@@ -37,6 +39,7 @@ Three.js 採 MIT 授權，授權檔保留在 `prototype3d/vendor/LICENSE`。GLB 
 - 桌機、平板及手機尺寸的 Chrome 各完成一次能源室完整流程，使用實際移動、瞄準與接線操作。五件拾取、筆記、工作桌、核心及出口均通過，重新載入仍保有道具與接線。
 - 另外三項 Chrome 操作測試通過。桌機測滑鼠鎖定，平板及手機使用瀏覽器觸控事件測搖桿與滑動轉向，三者皆驗證暫停、畫質、關閉晃動及靜音控制。
 - 發布包能載入 GLB 與工作模組。發布包的原 2D 首頁雜湊與 main 版本一致。
+- GitHub Pages 上的桌機完整流程另通過一次，涵蓋拾取、筆記、接線、核心、出口及重新載入，共七項瀏覽器驗證。
 
 ## 效能
 

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+const entry=new URL('prototype3d/index.html',process.env.PROTOTYPE_BASE||'http://127.0.0.1:4173/').href;
 test.setTimeout(180000);
 async function status(page){return page.evaluate(()=>prototypeDiagnostics());}
 async function look(page,x,y,z){
@@ -24,7 +25,7 @@ test('3D room exploration, pickups, notebook, real circuit, core and exit',async
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  // Explicitly cover drag-look fallback. Pointer lock is verified separately.
  await page.addInitScript(()=>{HTMLCanvasElement.prototype.requestPointerLock=undefined;});
- await page.goto('/prototype3d/index.html');await expect(page.locator('#resume')).toBeEnabled();await page.locator('#resume').click();
+ await page.goto(entry);await expect(page.locator('#resume')).toBeEnabled();await page.locator('#resume').click();
  await walk(page,-3,3.2);await use(page,'chest',-3,1,1.5);
  await expect.poll(async()=>(await status(page)).state.opened).toBe(true);
  await page.screenshot({path:info.outputPath('chest.png')});
@@ -47,7 +48,7 @@ test('3D room exploration, pickups, notebook, real circuit, core and exit',async
 });
 
 test('pointer lock or real touch controls, pause, mute and quality',async({page},info)=>{
- await page.goto('/prototype3d/index.html');await expect(page.locator('#resume')).toBeEnabled();await page.locator('#resume').click();
+ await page.goto(entry);await expect(page.locator('#resume')).toBeEnabled();await page.locator('#resume').click();
  if(info.project.name==='desktop'){
   await expect.poll(()=>page.evaluate(()=>!!document.pointerLockElement)).toBe(true);
   await page.mouse.move(200,200);await page.mouse.move(300,230);expect(Math.abs((await status(page)).orientation.yaw)).toBeGreaterThan(.01);
