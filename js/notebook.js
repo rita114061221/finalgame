@@ -1,4 +1,4 @@
-import {chapters as storyChapters} from './campaign.js';
+
 import {componentImage} from './inventory.js';
 const sketch=(id,caption)=>`<figure class="field-sketch"><img src="${componentImage(id)}" alt="${caption}"><figcaption>${caption}</figcaption></figure>`;
 const lines=(pairs)=>`<svg class="circuit-diagram" viewBox="0 0 430 ${pairs.length*55+55}" role="img" aria-label="${pairs.map(p=>p.join(' 連接 ')).join('；')}"><rect x="3" y="5" width="122" height="${pairs.length*55+35}" rx="8"/><text x="64" y="29" text-anchor="middle">Arduino UNO</text>${pairs.map(([from,to],i)=>`<text x="64" y="${i*55+63}" text-anchor="middle">${from}</text><path d="M125 ${i*55+58} H265"/><circle cx="125" cy="${i*55+58}" r="4"/><circle cx="265" cy="${i*55+58}" r="4"/><text x="280" y="${i*55+63}">${to}</text>`).join('')}</svg>`;
@@ -28,17 +28,27 @@ export function openNotebook({unlocked,chapter=0,audio,onClose=()=>{}}){
  dialog.innerHTML=`<div class="book-cover"><div class="overlay-heading"><div><span class="eyebrow">CODEX OF ARCANE ENGINEERING</span><h2>魔導工程研究手冊</h2></div><button class="overlay-close" aria-label="關閉研究手冊">收起手冊 ×</button></div><details class="book-index"><summary>章節目錄</summary><nav aria-label="章節目錄">${chapters.map((c,i)=>`<button data-chapter="${i}" ${unlocked.includes(i)?'':'disabled'}>${i+1}. ${c.name}${unlocked.includes(i)?'':' · 尚未取得'}</button>`).join('')}</nav></details><div class="book-spread"></div><div class="book-opening-cover" aria-hidden="true"><span>魔導工程<br>研究手冊</span><i></i></div><nav class="page-controls" aria-label="翻頁"><button id="book-prev">← 上一頁</button><span id="book-page" aria-live="polite"></span><button id="book-next">下一頁 →</button></nav></div>`;
  document.body.append(dialog);dialog.showModal();audio.setFocus('notebook');audio.effect('page');
  const compact=window.matchMedia('(max-width: 650px)'),spread=dialog.querySelector('.book-spread');
+ function sheets(){
+  const result=[];
+  for(const original of chapters[current].pages){
+   const template=document.createElement('div');template.innerHTML=original.html;
+   const text=[...template.querySelectorAll('p')],pictures=[...template.children].filter(el=>el.tagName!=='P');
+   for(let i=0;i<text.length;i+=2)result.push({title:original.title,text:text.slice(i,i+2).map(p=>p.outerHTML).join(''),visual:pictures[Math.min(i/2,pictures.length-1)]?.outerHTML||sketch(['uno','led','buzzer','sonar'][current],chapters[current].name)});
+  }
+  return result;
+ }
  function render(turn=false){
-  const pages=chapters[current].pages;spread.innerHTML=pages.map((p,i)=>`<article class="book-page ${compact.matches&&i!==page?'page-hidden':''}"><div class="chapter-mark">CHAPTER ${current+1} · ${chapters[current].name}</div><h3>${p.title}</h3>${p.html}${i===0?`<p class="story-margin">騎士手記 · ${storyChapters[current].paper}</p>`: ''}<small class="folio">${current*2+i+1} / 8</small></article>`).join('');
-  dialog.querySelector('#book-page').textContent=`第 ${current+1} 章 · ${compact.matches?`第 ${page+1} 頁`:'雙頁閱讀'}`;
-  dialog.querySelector('#book-prev').disabled=!(compact.matches&&page>0)&&!unlocked.some(i=>i<current);
-  dialog.querySelector('#book-next').disabled=!(compact.matches&&page<1)&&!unlocked.some(i=>i>current);
-  dialog.querySelectorAll('[data-chapter]').forEach(b=>b.setAttribute('aria-current',+b.dataset.chapter===current?'page':'false'));
-  if(turn){audio.effect('page');spread.classList.remove('page-turn');void spread.offsetWidth;spread.classList.add('page-turn');}spread.scrollTop=0;
+  const spreads=sheets(),single=compact.matches,total=spreads.length*(single?2:1);
+  page=Math.min(page,total-1);const item=spreads[single?Math.floor(page/2):page];
+  spread.innerHTML=[['原理與觀察',item.text],['元件與接線',item.visual]].map(([label,html],i)=>'<article class="book-page '+(single&&page%2!==i?'page-hidden':'')+'"><small>'+label+'</small><h3>'+item.title+'</h3>'+html+'</article>').join('');
+  dialog.querySelector('#book-page').textContent='第 '+(current+1)+' 章 · '+(page+1)+' / '+total;
+  dialog.querySelector('#book-prev').disabled=page===0&&!unlocked.some(i=>i<current);
+  dialog.querySelector('#book-next').disabled=page===total-1&&!unlocked.some(i=>i>current);
+  if(turn){audio.effect('page');spread.classList.remove('page-turn');void spread.offsetWidth;spread.classList.add('page-turn');}
  }
  function step(direction){
-  if(compact.matches&&page+direction>=0&&page+direction<=1)page+=direction;
-  else{const list=[...unlocked].sort((a,b)=>a-b),next=list[list.indexOf(current)+direction];if(next===undefined)return;current=next;page=direction>0?0:1;}
+  const count=sheets().length*(compact.matches?2:1),to=page+direction;
+  if(to>=0&&to<count)page=to;else{const list=[...unlocked].sort((a,b)=>a-b),next=list[list.indexOf(current)+direction];if(next===undefined)return;current=next;page=direction>0?0:sheets().length*(compact.matches?2:1)-1;}
   render(true);
  }
  dialog.querySelector('#book-prev').onclick=()=>step(-1);dialog.querySelector('#book-next').onclick=()=>step(1);

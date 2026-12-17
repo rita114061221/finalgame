@@ -2,7 +2,7 @@
 const clamp=value=>Math.max(0,Math.min(1,Number(value)||0));
 export class AudioEngine {
  constructor(){
-  this.settings={master:.25,background:.45,effects:.7,muted:false};
+  this.settings={master:.25,background:.56,effects:.7,muted:false};
   try{Object.assign(this.settings,JSON.parse(localStorage.getItem('arcane-audio'))||{});}catch{}
   for(const key of ['master','background','effects'])this.settings[key]=clamp(this.settings[key]);
   this.voices=new Set();this.room=-1;this.focus='title';this.restored=false;this.tick=0;this.generation=0;this.testCount=0;
@@ -22,7 +22,7 @@ export class AudioEngine {
   this.ctx.resume()?.catch?.(()=>{});
  }
  ramp(param,value,seconds=.12){if(!this.ctx)return;const now=this.ctx.currentTime;param.cancelScheduledValues(now);param.setValueAtTime(param.value,now);param.linearRampToValueAtTime(value,now+seconds);}
- mix(){if(!this.ctx)return;this.ramp(this.master.gain,this.muted?0:this.volume);this.ramp(this.effects.gain,this.settings.effects);this.ramp(this.background.gain,this.settings.background*(this.focus==='work'?.22:this.focus==='notebook'?.15:.75));}
+ mix(){if(!this.ctx)return;this.ramp(this.master.gain,this.muted?0:this.volume);this.ramp(this.effects.gain,this.settings.effects);this.ramp(this.background.gain,this.settings.background*(this.focus==='work'?.22:this.focus==='notebook'?.15:this.focus==='result'?.85:.75));}
  setFocus(focus){this.focus=focus;this.mix();}
  setRoom(room,restored=false){
   const changed=this.room!==room||this.restored!==restored;this.room=room;this.restored=restored;if(!changed)return;

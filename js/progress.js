@@ -32,6 +32,6 @@ export const doorUnlocked = (state, room) => passageOpen(state,room);
 export function repairRoom(state, room) { if (!state.completed.includes(room)) state.completed.push(room); }
 export function enterExit(state) {
   if (!doorUnlocked(state, state.level)) return false;
-  if (state.level === 3) state.escaped = true; else state.level++;
+  if (state.level === 3 || state.learning?.assigned===state.level) state.escaped = true; else state.level++;
   return true;
 }

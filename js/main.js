@@ -1,3 +1,5 @@
+import {newLearning} from './learning.js';
+import {quiz,dashboard} from './learning-ui.js';
 import { levels } from './levels.js';
 import { rooms } from './rooms.js';
 import { AudioEngine } from './audio.js';
@@ -32,7 +34,7 @@ setupAudioControls(audio);
 if(new URLSearchParams(location.search).has('debug'))window.__arcaneAudio=audio;
 audio.onCue=message=>{const caption=document.querySelector('.sound-caption');if(caption)caption.textContent=message;};
 function notebook(chapter=review??game.level){
-  scene?.clear();save();openNotebook({unlocked:game.notes,chapter,audio});
+  scene?.clear();event('book');save();openNotebook({unlocked:game.notes,chapter,audio});
 }
 function tell(title,text,face=2){modal(title,text,face);}
 function coreAction(){
@@ -43,7 +45,7 @@ function coreAction(){
   }
   if(story.mode==='adventure'&&!story.diagnosed.includes(i)){
     if(!story.stations.includes(i)||!story.keepsakes.includes(i))return tell(ch.core,'先取巡檢工具，並檢查元件箱底的證物，才能辨認故障支路。');
-    return diagnose(game,audio,save,text=>{explore();tell('診斷已記入巡檢表',text,0);});
+    return diagnose(game,audio,save,text=>{explore();tell('診斷已記入巡檢表',text,0);},detail=>event('diagnose',detail));
   }
   tell(ch.core,apparatusOn(game,i)?'設備運轉穩定。'+objective(game,i):ch.arrival);
 }
@@ -60,9 +62,20 @@ function modal(title, text, face = 2) {
 }
 function title() {
   transitionToken++; scene?.destroy(); mode = 'title';audio.setRoom(-1);audio.setFocus('title');
-  app.innerHTML = `<section class="hero lost-hero"><div class="hero-content"><div class="eyebrow">CIRCUIT ESCAPE ROOM · THE LOST ARCANE CORE</div><h1>電路密室<br><span style="color:#d4a65a">失落的魔導核心</span></h1><p>事故發生前，有人剪斷了總控制線。找回散落的手記，沿四條電路追查地下實驗室的最後一筆命令。</p><fieldset class="mode-select"><legend>選擇旅程</legend><label><input type="radio" name="route" value="classroom" checked><b>課堂模式</b><small>10–15 分鐘 · 探索與分級接線提示</small></label><label><input type="radio" name="route" value="adventure"><b>完整冒險</b><small>18–22 分鐘 · 箱底證物與故障量測</small></label></fieldset><button class="primary" id="start">開始冒險</button>${load() ? '<button id="continue">繼續上次旅程</button>' : ''}<p>WASD／方向鍵移動 · E 互動 · Shift 奔跑<br>觸控裝置：四方向控制盤，可同時按兩個方向斜移。</p></div></section>`;
-  document.querySelector('#start').onclick = () => { audio.start(); game = freshProgress(app.querySelector('input[name=route]:checked')?.value); review = null; save(); explore(); modal('地下實驗室 · 事故當夜','「最後一道門也關了……我的手記呢？」四座控制台依序失去回應。從地下能源機房的工具架開始調查。',3);document.querySelector('#dialogContent').insertAdjacentHTML('afterbegin',cinematic('prologue')); };
-  document.querySelector('#continue')?.addEventListener('click', () => { audio.start(); game = load(); review = null; game.escaped ? results() : explore(); });
+  app.innerHTML = `<section class="hero lost-hero"><div class="hero-content"><div class="eyebrow">CIRCUIT ESCAPE ROOM · THE UNSTABLE ARCANE CORE</div><h1>電路密室<br><span style="color:#d4a65a">失控的魔導核心</span></h1><p>你是地下實驗室的研究員。中央核心失控，四區進入安全封鎖。找回散落的手記，沿四條電路追查地下實驗室的最後一筆命令。</p><fieldset class="mode-select"><legend>選擇旅程</legend><label><input type="radio" name="route" value="classroom" checked><b>課堂模式</b><small>10–15 分鐘 · 探索與分級接線提示</small></label><label><input type="radio" name="route" value="adventure"><b>完整冒險</b><small>20–25 分鐘 · 箱底證物與故障量測</small></label></fieldset><label id="scope-label">課堂任務 <select id="scope"><option value="">四個控制區</option>${rooms.map(r=>'<option value="'+r.id+'">'+r.name+'</option>').join('')}</select></label> <button class="primary" id="start">開始冒險</button> <a class="lab-link" href="prototype3d/index.html">進入 3D 能源室</a>${load() ? '<button id="continue">繼續上次旅程</button>' : ''}<p>WASD／方向鍵移動 · E 互動 · Shift 奔跑<br>觸控裝置：四方向控制盤，可同時按兩個方向斜移。</p></div></section>`;
+  app.querySelectorAll('[name=route]').forEach(r=>r.onchange=()=>app.querySelector('#scope-label').hidden=r.value==='adventure');
+  app.querySelector('#start').onclick=()=>{const route=app.querySelector('[name=route]:checked').value,value=app.querySelector('#scope').value;begin(route,route==='classroom'&&value!==''?Number(value):null);};
+  app.querySelector('#continue')?.addEventListener('click',()=>{audio.start();game=load();review=null;resume();});
+}
+function begin(route,assigned){
+ if(!game)game=load();if(game?.learning)archiveRun();
+ audio.start();game=freshProgress(route);game.learning=newLearning(route,assigned);game.level=assigned??0;review=null;save();resume();
+}
+function archiveRun(){try{localStorage.setItem('arcane-report-'+game.learning.id,JSON.stringify(game.learning));}catch{}}
+function event(type,detail={}){if(game?.learning&&review===null){game.learning.events.push({room:game.level,type,at:Date.now(),...detail});save();}}
+function resume(){
+ if(game.learning?.phase==='pre'){mode='quiz';quiz(app,game.learning,'pre',game.level,save,()=>{game.learning.phase='play';save();explore();modal('研究員手記','中央核心過載，四區封鎖。'+objective(game,game.level),3);});}
+ else if(game.escaped)results();else explore();
 }
 function explore(animateUnlock = false) {
   scene?.destroy(); mode = 'explore'; header();audio.setRoom(game.level,apparatusOn(game,game.level));audio.setFocus('explore');
@@ -113,7 +126,7 @@ function interact(id) {
   if(id==='core')return coreAction();
   if (id === 'work') {
     const block=benchBlock(game,game.level);if(block)return toast(block);
-    save(); openWorkshop(); return;
+    if(game.learning&&!game.learning.cleared.includes(i)){scene.destroy();mode='quiz';quiz(app,game.learning,'check',i,save,()=>{mark(game.learning.cleared,i);save();openWorkshop();});return;}openWorkshop();return;
   }
   if (id === 'exit') {
     if (!doorUnlocked(game,game.level)) return modal('機械門尚未解鎖',objective(game,i),1);
@@ -125,21 +138,21 @@ function interact(id) {
       enterExit(game); save();
       if (game.escaped) { audio.success(); results(); } else {
         explore();app.querySelector('.exploration').classList.add('fade-in');
-        tell(rooms[game.level].name,ch.transition+'<br><br>「'+chapters[game.level].arrival+'」',2);
+        tell(rooms[game.level].name,game.story.mode==='classroom'?ch.transition:ch.transition+'<br><br>「'+chapters[game.level].arrival+'」',2);
       }
     },450);
   }
 }
 function openWorkshop() {
   scene?.destroy(); mode = 'work'; const level = review ?? game.level;audio.setRoom(level,doorUnlocked(game,level));audio.setFocus('work');
-  workshop(app,{level,state:game.states[level],audio,
-    onNotebook:()=>notebook(level),adventure:game.story.mode==='adventure',
+  event('bench');workshop(app,{level,state:review===null?game.states[level]:structuredClone(game.states[level]),audio,
+    onChange:save,onNotebook:()=>notebook(level),adventure:game.story.mode==='adventure',
     onBack:()=>{save();review!==null?results():explore();},
-    onHint:()=>{if(review===null){game.hints++;save();}},
-    onTest:result=>{if(review===null){game.tests[level]++;if(game.tests[level]===1)game.first[level]=result.ok;if(!result.ok)game.errors.push({level,message:result.message});save();}},
+    onHint:()=>{if(review===null){game.hints++;event('hint',{stage:Math.min(game.story.mode==='adventure'?2:3,game.states[level].hints)});save();}},
+    onTest:result=>{if(review===null){event('test',{...result,wires:structuredClone(game.states[level].wires)});game.tests[level]++;if(game.tests[level]===1)game.first[level]=result.ok;if(!result.ok)game.errors.push({level,message:result.message});save();}},
     onComplete:()=>{
       if(review!==null){toast('複習成功！可返回成果頁。');return;}
-      repairRoom(game,level);save();explore(true);
+      event('complete');repairRoom(game,level);save();explore(true);
     }
   });
 }
@@ -148,6 +161,13 @@ function compareRoom(level){
   bindComparison(document.querySelector('#dialogContent'));
 }
 function results() {
+ if(game.learning){
+  scene?.destroy();review=null;mode='result';const run=game.learning;audio.setFocus('result');audio.setRoom(-1);
+  if(run.phase==='play'){run.phase='ending';save();}
+  if(run.phase==='ending'){audio.setRoom(3,true);audio.setFocus('result');app.innerHTML='<section class="result"><div class="epilogue"></div><h2>'+ (run.assigned===null?'四道門外的晨光':'指定任務已完成')+'</h2><p>'+(run.assigned===null?'我曾研究如何用電子控制器驅動魔導設備。覆寫命令把四條支路合併，回授讓核心過載。逐區恢復供電、照明、警報及測距後，出口才得到安全放行訊號。':'你修復了'+rooms[game.level].name+'的控制電路。')+'</p><blockquote>真正的魔導核心，從來不是水晶，而是能夠理解並控制能源的人。</blockquote><p>科學不是魔法，理解原理才能真正掌握力量。</p><button id="post">進入後測</button></section>';if(run.assigned===null)escapeFilm(app.querySelector('.epilogue'));app.querySelector('#post').onclick=()=>{run.phase='post';save();results();};return;}
+  if(run.phase==='post'){quiz(app,run,'post',game.level,save,()=>{run.phase='report';save();archiveRun();results();});return;}
+  dashboard(app,game,{again:()=>begin(run.mode,run.assigned),home:title,review:i=>{review=i;openWorkshop();},compare:compareRoom});return;
+ }
   scene?.destroy();mode='result';review=null;save();header();audio.setRoom(-1);audio.setFocus('result');
   document.querySelector('#mission').textContent='已逃離四間密室';
   const first=game.first.filter(Boolean).length;
@@ -158,6 +178,6 @@ function results() {
   app.querySelector('#again').onclick=()=>{game=freshProgress(game.story.mode);save();explore();};
   app.querySelector('#title').onclick=title;
 }
-setInterval(()=>{if(game&&review===null&&['explore','work'].includes(mode)&&!document.hidden){game.seconds++;header();if(game.seconds%10===0)save();}},1000);
+setInterval(()=>{if(game&&review===null&&['explore','work'].includes(mode)&&!document.hidden){if(document.querySelector('.audio-settings[open]'))return;game.seconds++;if(game.learning)game.learning.time[game.level]++;header();if(game.seconds%10===0)save();}},1000);
 window.addEventListener('pagehide',()=>{if(game)save();});
 title();

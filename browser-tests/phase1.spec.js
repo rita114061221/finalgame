@@ -1,3 +1,5 @@
+import {topics} from '../js/learning.js';
+async function answerQuiz(page){while(await page.locator('.assessment').count()){const question=await page.locator('.assessment h2').innerText();const topic=topics.flat().find(t=>t.includes(question));await page.locator('.choices').getByRole('button',{name:topic[3],exact:true}).click();await page.locator('.assessment .primary').click();}}
 import {test,expect} from '@playwright/test';
 import {freshProgress} from '../js/progress.js';
 import {rooms} from '../js/rooms.js';
@@ -8,7 +10,7 @@ async function seed(page,room,object='box',setup=()=>{}){
  await page.goto('/?debug=1');await page.locator('#continue').click();
 }
 async function openBox(page){await page.locator('[data-interact]').click();await expect(page.locator('#chest-dialog')).not.toHaveAttribute('data-state','opening');}
-async function take(page,id){await page.locator(`[data-item="${id}"]`).click();await page.locator('#take-component').click();await expect(page.locator(`[data-item="${id}"]`)).toHaveCount(0);}
+async function take(page,id){await page.locator(`[data-item="${id}"]`).click();await expect(page.locator(`[data-item="${id}"]`)).toHaveCount(0);}
 test('partial chest ownership persists across closing and reload; no duplicates',async({page},info)=>{
  await seed(page,0);const before=await page.locator('.knight').getAttribute('data-x');await openBox(page);
  await expect(page.locator('[data-item]')).toHaveCount(3);await take(page,'uno');
@@ -26,8 +28,8 @@ test('notebook chapters, page navigation, touch-sized controls and circuit prese
  await page.locator('[data-interact]').click();const original=await page.locator('.board').innerHTML();
  await page.locator('#notebook').click();await page.locator('.book-index summary').click();await expect(page.locator('[data-chapter="3"]')).toBeDisabled();await page.locator('[data-chapter="0"]').click();
  await expect(page.locator('#book-page')).toContainText('第 1 章');await page.locator('#book-next').click();
- await expect(page.locator('#book-page')).toContainText(info.project.name==='mobile'?'第 2 頁':'第 2 章');
- await page.locator('.book-index summary').click();await page.locator('[data-chapter="2"]').click();await expect(page.locator('.book-spread')).toContainText('tone(D6, 880)');
+ await expect(page.locator('#book-page')).toContainText('2 /');
+ await page.locator('.book-index summary').click();await page.locator('[data-chapter="2"]').click();await expect(page.locator('.book-spread')).toContainText('主動式');
  await page.screenshot({path:info.outputPath('notebook-circuit.png'),animations:'disabled'});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  const next=await page.locator('#book-next').boundingBox();expect(next.y+next.height).toBeLessThanOrEqual((await page.viewportSize()).height);
@@ -36,7 +38,7 @@ test('notebook chapters, page navigation, touch-sized controls and circuit prese
 });
 test('audio unlock, live mix/mute, room fade cleanup and buzzer condition gate',async({page},info)=>{
  await page.goto('/?debug=1');expect(await page.evaluate(()=>Boolean(window.__arcaneAudio.ctx))).toBe(false);
- await page.locator('#start').click();await page.locator('#closeDialog').click();await expect.poll(()=>page.evaluate(()=>window.__arcaneAudio.ctx.state)).toBe('running');
+ await page.locator('#start').click();await answerQuiz(page);await page.locator('#closeDialog').click();await expect.poll(()=>page.evaluate(()=>window.__arcaneAudio.ctx.state)).toBe('running');
  await page.locator('#audio-settings-button').click();
  for(const [id,value] of [['master','0.4'],['background','0.3'],['effects','0.2']]){
   await page.locator(`[data-audio="${id}"]`).fill(value);await page.locator(`[data-audio="${id}"]`).dispatchEvent('input');

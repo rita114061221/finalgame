@@ -1,10 +1,10 @@
 project_id: arcane-circuit-knight
 mode: continuous
 current_phase: sdlc-verify
-requirements_version: '3.0'
+requirements_version: '4.0'
 gate_status: development_branch_verified
 dt_handoff: approved
-sdlc_release: prototype3d_published
+sdlc_release: phase4_learning
 final_acceptance: pending
 confirmed:
   - Phase 3 publishes one isolated first-person room at /prototype3d/ while packaging the existing main website intact.
@@ -16,6 +16,10 @@ assumptions:
   - This is a fixed-component educational connectivity simulator, not a general SPICE solver.
   - User-selected gameplay and visual direction supersede candidate tournament and style selection.
 artifacts:
+  phase4_report: PHASE4-REPORT.md
+  learning: js/learning.js
+  learning_ui: js/learning-ui.js
+  learning_evidence: docs/phase4/
   phase3_report: PHASE3-REPORT.md
   prototype3d: prototype3d/index.html
   phase2_report: PHASE2-REPORT.md

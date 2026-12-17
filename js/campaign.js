@@ -16,7 +16,7 @@ export const chapters = [
     paper:'一小片刮痕指向吊燈。畫下它的人想讓後來者看見牆刻。',keepsake:'黃銅書籤',keepsakeText:'書籤背面刻著鐘塔的檔案印記。',
     archiveText:'牆刻記載，研究團隊以電子控制器取代各自獨立的魔法機關。後來所有控制線都集中到同一處。書架後的轉軸露出，鐘塔檔案的索引也找到了。',
     discovery:'紀錄 02 · 集中的控制線',transition:'書架向一側滑開。索引上的印記和鐘塔檔案匣完全一樣。',
-    diagnostic:{label:'燈具檢修台',fixture:'拆下的舊燈板已斷電。檢查限流支路是否被旁路。',probes:[['陽極標記','長腳 A，朝輸出側'],['回流導線','K 到 GND 導通'],['電阻兩端','約 0Ω；銅橋直接跨過 330Ω']],evidence:2,actions:['調換電阻兩端','拆掉電阻兩端的銅橋','把陰極接回 D9'],answer:1,reason:'銅橋讓電流繞過電阻。拆掉它，電流才會流經限流電阻。'}
+    diagnostic:{label:'燈具檢修台',fixture:'拆下的舊燈板已斷電。請檢查 LED 和電阻的連接方式，確認電流必須經過電阻，不能透過其他導線直接繞過電阻。電阻的作用是限制流經 LED 的電流，避免電流過大而造成元件損壞。',probes:[['陽極標記','長腳 A，朝輸出側'],['回流導線','K 到 GND 導通'],['電阻兩端','約 0Ω；銅橋直接跨過 330Ω']],evidence:2,actions:['調換電阻兩端','拆掉電阻兩端的銅橋','把陰極接回 D9'],answer:1,reason:'銅橋讓電流繞過電阻。拆掉它，電流才會流經限流電阻。'}
   },
   {
     name:'皇家警報鐘塔',english:'The Royal Alarm Tower',station:'警報監測表',archive:'封蠟檔案匣',core:'鐘擺調速器',exit:'鐘樓隔離閘',
@@ -45,7 +45,7 @@ export function mark(list,value) {
   if(!list.includes(value)) list.push(value);
 }
 export function suppliesActive(game,room) {
-  if(room===0) return true;
+  if(room===0 || game.learning?.assigned===room) return true;
   if(!game.completed.includes(room-1)) return false;
   if(room===1) return game.story.relay;
   if(room===2) return game.story.records.includes(1);

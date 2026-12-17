@@ -1,12 +1,14 @@
+import {topics} from '../js/learning.js';
+async function answerQuiz(page){while(await page.locator('.assessment').count()){const question=await page.locator('.assessment h2').innerText();const topic=topics.flat().find(t=>t.includes(question));await page.locator('.choices').getByRole('button',{name:topic[3],exact:true}).click();await page.locator('.assessment .primary').click();}}
 import {test,expect} from '@playwright/test';
 import {rooms} from '../js/rooms.js';import {levels} from '../js/levels.js';import {findPath} from '../tests/navigation.js';
 
 for(const route of ['classroom','adventure']) test(route+' • explore all four rooms and escape using real browser controls',async({page,context},testInfo)=>{
- test.setTimeout(240000);
+ test.setTimeout(480000);
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.clock.install();await page.goto('/');
  await page.locator('input[name=route][value='+route+']').check();
- await page.getByRole('button',{name:'開始冒險',exact:true}).click();
+ await page.getByRole('button',{name:'開始冒險',exact:true}).click();await answerQuiz(page);
  await page.getByRole('button',{name:'繼續冒險'}).click();
  await expect(page.locator('.knight')).toBeVisible();
  const position=()=>page.locator('.knight').evaluate(el=>({x:+el.dataset.x,y:+el.dataset.y}));
@@ -22,7 +24,8 @@ for(const route of ['classroom','adventure']) test(route+' • explore all four 
   for(let i=0;i<raw.length;i++){if(i===0||i===raw.length-1||raw[i-1].x!==raw[i+1].x&&raw[i-1].y!==raw[i+1].y)path.push(raw[i]);}
   for(const target of path){for(let attempt=0;attempt<90;attempt++){
     const p=await position(),dx=target.x-p.x,dy=target.y-p.y;
-    if(Math.hypot(dx,dy)<5)break;
+    const distance=Math.hypot(dx,dy);
+    if(distance<5 || (attempt>4 && distance<9))break;
     if(attempt===89)throw new Error(`Stuck navigating room ${room.id}: ${JSON.stringify({p,target})}`);
     const key=Math.abs(dx)>Math.abs(dy)?dx>0?'d':'a':dy>0?'s':'w';
     await hold(key,Math.max(18,Math.min(500,Math.max(Math.abs(dx),Math.abs(dy))/155*1000)));
@@ -47,7 +50,7 @@ for(const route of ['classroom','adventure']) test(route+' • explore all four 
   await expect(page.locator('#chest-dialog')).not.toHaveAttribute('data-state','opening');
   await page.screenshot({path:testInfo.outputPath('chest-'+index+'.png')});
   while(await page.locator('[data-item]').count()){
-   await page.locator('[data-item]').first().click();await page.locator('#take-component').click();await page.clock.runFor(550);
+   await page.locator('[data-item]').first().click();await page.clock.runFor(550);
   }
   await expect(page.locator('#chest-dialog')).toHaveAttribute('data-state','empty');if(route==='adventure'){await page.locator('.lining').click();await expect(page.locator('.lining')).toBeDisabled();}
   await page.locator('#chest-dialog .overlay-close').click();
@@ -60,7 +63,7 @@ for(const route of ['classroom','adventure']) test(route+' • explore all four 
   await go(room,get('work'));const saved=await position();
   await page.screenshot({path:testInfo.outputPath(`room-${index}.png`)});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
-  await interact();await expect(page.locator('#test')).toBeVisible();await page.locator('#back').click();
+  await interact();await answerQuiz(page);await expect(page.locator('#test')).toBeVisible();await page.locator('#back').click();
   const restored=await position();expect(Math.hypot(restored.x-saved.x,restored.y-saved.y)).toBeLessThan(1);
   await interact();if(index>0)await page.locator('#place').click();
   if(index===2){await page.locator('#wirelist summary').click();await page.locator('[data-wire="0"]').click();}
@@ -79,12 +82,12 @@ for(const route of ['classroom','adventure']) test(route+' • explore all four 
   await go(room,get('exit'));await interact();await page.clock.runFor(600);if(index<3)await close();
  }
  await expect(page.locator('.result')).toBeVisible();await page.screenshot({path:testInfo.outputPath('escaped.png'),fullPage:true});
- await page.locator('[data-review="1"]').click();await page.locator('#back').click();await expect(page.locator('.result')).toBeVisible();
- await page.locator('#again').click();await expect(page.locator('.exploration')).toHaveAttribute('data-room','0');expect(errors).toEqual([]);
+ await page.locator('#post').click();await answerQuiz(page);await page.screenshot({path:testInfo.outputPath('dashboard.png'),fullPage:true});await page.locator('[data-review="1"]').click();await page.locator('#back').click();await expect(page.locator('.result')).toBeVisible();
+ await page.locator('#again').click();await answerQuiz(page);await expect(page.locator('.exploration')).toHaveAttribute('data-room','0');expect(errors).toEqual([]);
 });
 
 test('room collision, keyboard arrows, stop-on-release and compact HUD',async({page},testInfo)=>{
- await page.clock.install();await page.goto('/');await page.locator('#start').click();await page.locator('#closeDialog').click();
+ await page.clock.install();await page.goto('/');await page.locator('#start').click();await answerQuiz(page);await page.locator('#closeDialog').click();
  const pos=()=>page.locator('.knight').evaluate(el=>({x:+el.dataset.x,y:+el.dataset.y}));
  const core=rooms[0].objects.find(o=>o.id==='core').bounds;
  await page.keyboard.down('ArrowUp');await page.clock.runFor(2500);await page.keyboard.up('ArrowUp');

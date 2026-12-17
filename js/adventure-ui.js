@@ -34,7 +34,7 @@ export function cinematic(kind,level=0){
   const names=['供電','照明','警報','測距'];
   return '<div class="story-film '+kind+'" role="img" aria-label="'+(kind==='prologue'?'四道安全閘門先後封閉':'四道封鎖解除，騎士穿過出口')+'">'+names.map((name,i)=>'<div style="--order:'+i+';background-image:url('+sceneImage(i,'base')+')"><span>'+name+'</span></div>').join('')+'</div>';
 }
-export function diagnose(game,audio,onSave,onSuccess){
+export function diagnose(game,audio,onSave,onSuccess,onAttempt=()=>{}){
   const i=game.level,ch=chapters[i],task=ch.diagnostic,measured=new Set();
   const panel=document.createElement('dialog');panel.className='diagnostic-panel';
   panel.innerHTML='<h2>'+task.label+'</h2><p>'+task.fixture+'</p><p class="evidence-source">箱內證物 · '+ch.keepsake+'<br>'+ch.keepsakeText+'</p><fieldset><legend>選擇量測位置</legend>'+task.probes.map(([name],j)=>'<button data-probe="'+j+'">'+name+'</button>').join('')+'</fieldset><output class="meter" aria-live="polite">等待探頭接觸</output><fieldset><legend>根據讀值判斷處置</legend>'+task.actions.map((action,j)=>'<button data-fix="'+j+'">'+action+'</button>').join('')+'</fieldset><p role="status" class="diagnostic-feedback"></p><button class="overlay-close">返回房間</button>';
@@ -45,6 +45,7 @@ export function diagnose(game,audio,onSave,onSuccess){
     panel.querySelector('.meter').textContent=task.probes[n].join('　');feedback.textContent='';
   });
   panel.querySelectorAll('[data-fix]').forEach(button=>button.onclick=()=>{
+    onAttempt({ok:measured.has(task.evidence)&&Number(button.dataset.fix)===task.answer,action:Number(button.dataset.fix),measured:[...measured]});
     if(!measured.has(task.evidence)){feedback.textContent='證據還不足。再比較另一個測點，找出支持處置的讀值。';return;}
     if(Number(button.dataset.fix)!==task.answer){feedback.textContent='這個處置和測量結果不符。重新比較讀值後可再試。';audio.effect('failure');return;}
     mark(game.story.diagnosed,i);onSave();audio.success();close();onSuccess(task.reason);
