@@ -54,6 +54,10 @@
 | 手機觸控模擬 | 兩模式四房通關、手冊單頁、收納箱、指定關卡及報告。3D 能源機房另驗證搖桿、觸控轉向、暫停與音量設定 |
 | Blender 5.3.1 | 使用背景模式重新匯入實際發布的 energy-room.glb，讀取箱體、箱蓋、Arduino、麵包板、跳線、LED、電阻與出口門八個物件的階層 |
 
+公開 GitHub Pages 已實際完成指定 LED 關卡、前後測、報告下載，以及 3D 能源機房的拾取、維修、核心啟動和出口流程。音效另通過背景淡出、靜音、有效接線後才發聲及 880 Hz 合成波形兩項測試。
+
+桌機 Esc 暫停曾被同一次按鍵觸發的對話框取消事件立即關閉。修正後由「進入能源機房」按鈕恢復遊玩，本機指標鎖定、暫停與恢復測試已通過。
+
 ## 檔案索引
 
 | 用途 | 新增或修改的檔案 |
@@ -62,7 +66,7 @@
 | 故事、模式、狀態與入口 | `index.html`、`js/main.js`、`js/campaign.js`、`js/progress.js`、`js/adventure-ui.js` |
 | 箱子、手冊、聲音與外觀 | `js/chest.js`、`js/notebook.js`、`js/audio.js`、`interactions.css` |
 | 電路診斷與維修 | `js/workshop.js`、`js/wiring-feedback.js`、`js/circuit.js` |
-| 混合視角與模型互動 | `prototype3d/index.html`、`prototype3d/main.js`、`prototype3d/style.css` |
+| 混合視角與模型互動 | `prototype3d/index.html`、`prototype3d/main.js`、`prototype3d/controls.js`、`prototype3d/style.css` |
 | 測試 | `tests/learning.test.js`、`tests/flow.test.js`、`browser-tests/game.spec.js`、`browser-tests/learning.spec.js`、`browser-tests/phase1.spec.js`、`browser-tests/prototype3d.spec.js` |
 | 交付 | `README.md`、`project-state.yaml`、本報告與 `docs/phase4/` 三張測試截圖 |
 

@@ -41,6 +41,8 @@ required_tests:
   - Circuit connectivity and fault regression tests
   - Browser interaction and responsive review
 passed_tests:
+  - Phase 4 passed 32 Node tests, both four-room modes across desktop/tablet/mobile emulation, assigned LED assessment and download, notebook preservation, 3D energy-room completion, and audio checks.
+  - Published Phase 4 completed the LED assessment/report and 3D energy-room flow. Desktop Escape pause regression was fixed and verified locally.
   - Phase 3 passed 30 Node tests and six Chrome checks across desktop, tablet and mobile emulation. All three configurations completed the first-person energy room.
   - Phase 2 passed 29 Node tests and 27 browser checks in Chrome across desktop and emulated tablet and phone. Both modes completed all four rooms in all three configurations.
   - 26 Node circuit, movement, progression, inventory and DOM integration tests passed on Phase 1.

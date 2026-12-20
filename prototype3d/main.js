@@ -129,7 +129,7 @@ function back(){
  save();$('bench').hidden=true;document.body.classList.remove('working');mode='transition';
  transition={time:0,from:camera.position.clone(),to:returnPose.position,rotation:camera.quaternion.clone(),end:returnPose.quaternion,done:()=>{returnPose=null;mode='explore';hands.visible=true;audio.setFocus('explore');audio.setRoom(0,game.powered);quest();save();}};
 }
-$('pause').onclick=pause;$('resume').onclick=resume;$('menu').oncancel=e=>{e.preventDefault();if(room)resume();};$('interact').onclick=interact;
+$('pause').onclick=pause;$('resume').onclick=resume;$('menu').oncancel=e=>e.preventDefault();$('interact').onclick=interact;
 $('book').onclick=()=>{if(mode==='explore'&&game.notes)notebook();};
 $('bag').onclick=()=>{if(mode==='explore')message('<h2>工程工具袋</h2><ul>'+game.taken.map(id=>'<li><img src="'+componentImage(id)+'" alt=""><span>'+components[id].name+'<br>'+components[id].info+'</span></li>').join('')+'</ul><p>'+game.taken.length+' / 5 件 · 元件可隨時繼續拾取</p>');};
 $('restart').onclick=()=>{if(confirm('清除 3D 原型進度並重新開始？')){game=initial();game.learning=newLearning('classroom',0);camera.position.set(0,1.65,4.5);input.look(0,0);save();location.reload();}};

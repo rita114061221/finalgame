@@ -10,7 +10,7 @@ export function controls(canvas,camera,isActive,onInteract,onPause){
  const keys=new Set(),stick={x:0,y:0},velocity={x:0,z:0};let yaw=0,pitch=0,drag=null,stickId=null;
  function clear(){keys.clear();stick.x=stick.y=0;velocity.x=velocity.z=0;document.querySelector('#stick i').style.transform='';}
  function turn(dx,dy){yaw-=dx*.003;pitch=Math.max(-1.35,Math.min(1.35,pitch-dy*.003));camera.rotation.set(pitch,yaw,0,'YXZ');}
- document.addEventListener('keydown',e=>{if(!isActive())return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}if(e.code==='KeyE'&&!e.repeat)onInteract();if(e.code==='Escape')onPause();});
+ document.addEventListener('keydown',e=>{if(!isActive())return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}if(e.code==='KeyE'&&!e.repeat)onInteract();if(e.code==='Escape'){e.preventDefault();if(!e.repeat)onPause();}});
  document.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clear);
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&isActive())turn(e.movementX,e.movementY);});
  for(const surface of [canvas,document.querySelector('#look')]){
