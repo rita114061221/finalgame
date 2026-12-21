@@ -1,12 +1,14 @@
 project_id: arcane-circuit-knight
 mode: continuous
 current_phase: sdlc-verify
-requirements_version: '4.0'
-gate_status: deployed_and_verified
+requirements_version: '5.0'
+gate_status: gameplay_verified
 dt_handoff: approved
-sdlc_release: phase4_learning
+sdlc_release: phase5_assessments
 final_acceptance: pending
 confirmed:
+  - Phase 5 uses the two 2D modes and redirects the former 3D entry to the main game.
+  - New runs use eight paired pre/post questions (two for an assigned room) and two classroom or three adventure checkpoints per room. Existing Phase 4 runs retain their assessment bank.
   - Phase 3 publishes one isolated first-person room at /prototype3d/ while packaging the existing main website intact.
   - Phase 2 builds on verified Phase 1 at d0f55a6 on feature/lost-core-adventure.
   - Phase 1 upgrade is authorized on feature/phase1-interactions; do not merge or deploy main.
@@ -16,12 +18,13 @@ assumptions:
   - This is a fixed-component educational connectivity simulator, not a general SPICE solver.
   - User-selected gameplay and visual direction supersede candidate tournament and style selection.
 artifacts:
+  assessment_bank: js/assessment-bank.js
   phase4_report: PHASE4-REPORT.md
   learning: js/learning.js
   learning_ui: js/learning-ui.js
   learning_evidence: docs/phase4/
   phase3_report: PHASE3-REPORT.md
-  prototype3d: prototype3d/index.html
+  legacy_entry_redirect: prototype3d/index.html
   phase2_report: PHASE2-REPORT.md
   campaign: js/campaign.js
   room_rebuild: scripts/build_lost_core.py
@@ -41,6 +44,8 @@ required_tests:
   - Circuit connectivity and fault regression tests
   - Browser interaction and responsive review
 passed_tests:
+  - Both Phase 5 modes completed all four rooms in desktop Chrome using keyboard navigation, including the final post-test, report, replay and local resource response checks.
+  - Phase 5 passed 32 Node tests covering circuit behavior, room progression, save compatibility and assessment scope. Browser tests verified the assigned LED scores, retries, download, notebook access and legacy redirects at desktop, notebook, tablet and phone sizes.
   - Phase 4 passed 32 Node tests, both four-room modes across desktop/tablet/mobile emulation, assigned LED assessment and download, notebook preservation, 3D energy-room completion, and audio checks.
   - Published Phase 4 completed the LED assessment/report and 3D energy-room flow. Desktop Escape pause regression was fixed and verified locally and on GitHub Pages on 2026-12-20.
   - Phase 3 passed 30 Node tests and six Chrome checks across desktop, tablet and mobile emulation. All three configurations completed the first-person energy room.

@@ -10,8 +10,5 @@
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "happy-dom": "^21.0.4"
-  },
-  "dependencies": {
-    "three": "0.183.2"
   }
 }

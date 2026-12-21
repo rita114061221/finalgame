@@ -1,4 +1,5 @@
-// Each pair measures one concept in two settings. Options retain their meaning when shuffled.
+import {assessmentQuestions} from './assessment-bank.js';
+// Frozen Phase 4 bank lets existing sessions finish without mixing assessment versions.
 export const topics=[
  [
  ['共同接地','Arduino 正在供電。哪個接腳是電壓的共同參考點？','測試台已有 5V，還需要把藍色回流軌接到哪裡？','GND','D9','另一個 5V 孔','GND 提供共同的電位參考與電流回路。'],
@@ -19,9 +20,10 @@ export const topics=[
  ]
 ];
 export function newLearning(mode,assigned=null){
- return {id:crypto.randomUUID(),mode,assigned,scope:assigned===null?[0,1,2,3]:[assigned],phase:'pre',answers:[],events:[],time:[0,0,0,0],cleared:[]};
+ return {id:crypto.randomUUID(),assessmentVersion:5,mode,assigned,scope:assigned===null?[0,1,2,3]:[assigned],phase:'pre',answers:[],events:[],time:[0,0,0,0],cleared:[]};
 }
 export function questions(run,stage,room){
+ if(run.assessmentVersion===5)return assessmentQuestions(run,stage,room);
  const scope=run.scope;
  const indices=stage==='check'?[[room,run.mode==='adventure'?2:1],[room,run.mode==='adventure'?1:0]]:scope.length===1?[0,1,2].map(i=>[scope[0],i]):[[0,1],[1,1],[1,0],[2,2],[3,2]];
  return indices.map(([r,i],j)=>{
@@ -37,6 +39,13 @@ export function summary(run){
   const answered=run.answers.filter(a=>a.stage===stage&&(stage!=='check'||a.attempt===1));
   scores[stage]=rate(answered.filter(a=>a.ok).length,answered.length);
  }
+ const quizRetries=run.answers.filter(a=>a.stage==='check'&&a.attempt>1).length;
+ const conceptErrors=[];
+ for(const answer of run.answers.filter(a=>!a.ok)){
+  let entry=conceptErrors.find(e=>e.stage===answer.stage&&e.room===answer.room&&e.concept===answer.concept);
+  if(!entry){entry={stage:answer.stage,room:answer.room,concept:answer.concept,count:0};conceptErrors.push(entry);}
+  entry.count++;
+ }
  const rooms=topics.map((_,i)=>{
   const events=run.events.filter(e=>e.room===i),tests=events.filter(e=>e.type==='test'),faults=tests.filter(e=>!e.ok),hints=events.filter(e=>e.type==='hint').length;
   const done=events.some(e=>e.type==='complete'),visited=events.some(e=>e.type==='bench');
@@ -49,5 +58,5 @@ export function summary(run){
  const hints=rooms.reduce((n,r)=>n+r.hints,0),retries=rooms.reduce((n,r)=>n+r.retries,0);
  const achievements=[done.some(r=>r.first)&&'完美接線',done.some(r=>!r.hints)&&'獨立工程師',rooms.some(r=>(r.diagnosed&&r.done)||r.corrected)&&'故障偵探',scores.check>=80&&'理論專家',done.length===4&&'全能騎士'].filter(Boolean);
  const evidence=[scores.post>=80&&scores.check>=80,final===100&&first>=50,rooms.some(r=>(r.diagnosed&&r.done)||r.corrected),done.length>0&&!hints&&!retries].filter(Boolean).length;
- return {scores,rooms,first,final,diagnosis,hints,retries,done:done.length,achievements,title:['電路新手','電路學徒','機械工程師','魔導大師'][Math.min(3,evidence)],gain:scores.post===null||scores.pre===null?null:scores.post-scores.pre};
+ return {scores,rooms,first,final,diagnosis,hints,retries,quizRetries,conceptErrors,done:done.length,achievements,title:['電路新手','電路學徒','機械工程師','魔導大師'][Math.min(3,evidence)],gain:scores.post===null||scores.pre===null?null:scores.post-scores.pre};
 }

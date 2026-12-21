@@ -12,4 +12,33 @@
 
 .notebook-dialog .book-spread{overflow:visible;flex:initial;grid-auto-rows:1fr}.notebook-dialog .book-page{min-height:clamp(210px,41dvh,370px);padding:clamp(12px,2vh,24px);font-size:16px}.notebook-dialog .book-page figure{float:none;width:auto;margin:0;text-align:center}.notebook-dialog .field-sketch img{width:auto;max-height:clamp(76px,17vh,160px);max-width:100%;object-fit:contain}.notebook-dialog .circuit-diagram{max-height:26vh;width:100%;margin:0}.book-index[open] nav{position:absolute;z-index:5;background:#30251e;padding:8px;border:1px solid #d4a65a}.notebook-dialog .book-cover{height:auto}.book-page small{color:#685137}.assessment,.learning-report{max-width:1000px;margin:24px auto;padding:clamp(18px,4vw,46px)}.assessment{max-width:720px}.assessment h2{line-height:1.5}.choices{display:grid;gap:10px}.choices button{text-align:left}.report-heading{display:flex;align-items:center;gap:24px}.report-heading canvas{width:min(22vw,160px)}.report-table{overflow:auto}.report-table th,.report-table td{padding:8px}.learning-report .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.wire.fault{stroke:#c03d18;stroke-width:8;stroke-dasharray:10 4}.pin.fault{outline:3px dashed #a72518}.learning-report details{background:#18222e;padding:12px}.book-cover .overlay-heading h2{margin:0}.mode-select select{max-width:100%}
 
-.lab-link{display:inline-block;margin:8px;padding:8px;color:#f2d19c}.report-heading{border-bottom:1px solid #876b43;margin-bottom:18px}.learning-report{border:1px solid #7b6446;background:linear-gradient(115deg,#1b2b42,#18222e 64%)}.learning-report h2{color:#e5bd79}.learning-report table{width:100%;text-align:left;border-collapse:collapse}.learning-report tr{border-bottom:1px solid #495469}.assessment small{color:#e5bd79}
+.report-heading{border-bottom:1px solid #876b43;margin-bottom:18px}.learning-report{border:1px solid #7b6446;background:linear-gradient(115deg,#1b2b42,#18222e 64%)}.learning-report h2{color:#e5bd79}.learning-report table{width:100%;text-align:left;border-collapse:collapse}.learning-report tr{border-bottom:1px solid #495469}.assessment small{color:#e5bd79}
+
+/* Assessment diagrams share the existing component artwork. */
+.quiz-figure { margin:16px 0; text-align:center; }
+.quiz-figure > .quiz-component img { height:100px; }
+.quiz-component { display:inline-flex; flex-direction:column; align-items:center; gap:4px; }
+.quiz-component img { width:72px; height:58px; object-fit:contain; }
+.quiz-circuit { border:1px solid #627799; border-radius:8px; padding:12px; margin:12px 0; }
+.quiz-path { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.quiz-path > span { text-align:center; }
+.diagram-caption, .quiz-figure figcaption { line-height:1.5; color:#f2f3f8; }
+.bypassed { display:flex; flex-direction:column; align-items:stretch; }
+.bridge { border:3px solid #d4a65a; border-bottom:0; padding:3px 9px; }
+.open-contact { border:2px dashed #d4a65a; padding:8px; }
+.quiz-holes { display:block; font-family:monospace; font-size:17px; letter-spacing:2px; margin-bottom:5px; color:#b9d5ff; }
+.assessment [role=status] { line-height:1.65; }
+.assessment #quiz-notebook { margin-top:8px; }
+.quiz-board { margin:12px 0; padding:12px; border-radius:8px; background:#f2f3f8; color:#18222e; }
+.quiz-board figcaption { margin-bottom:8px; }
+.pin-row { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); align-items:center; gap:4px; margin-top:4px; text-align:center; }
+.pin-row span { border-bottom:2px solid #8b846d; padding:6px 0; }
+.pin-row .fixed-pin { background:#223a77; color:white; border-radius:5px; }
+.quiz-board button { min-width:0; min-height:44px; padding:4px; }
+.pin-row > :last-child { border-left:4px double #7e858d; }
+.pin-rail { border-bottom:2px solid #a63b38; padding-bottom:3px; }
+@media(max-width:650px) {
+ .assessment { margin:12px 8px; padding:16px; }
+ .quiz-component img { width:50px; height:44px; }
+ .quiz-path { gap:5px; font-size:14px; }
+}

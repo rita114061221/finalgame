@@ -62,7 +62,7 @@ function modal(title, text, face = 2) {
 }
 function title() {
   transitionToken++; scene?.destroy(); mode = 'title';audio.setRoom(-1);audio.setFocus('title');
-  app.innerHTML = `<section class="hero lost-hero"><div class="hero-content"><div class="eyebrow">CIRCUIT ESCAPE ROOM · THE UNSTABLE ARCANE CORE</div><h1>電路密室<br><span style="color:#d4a65a">失控的魔導核心</span></h1><p>你是地下實驗室的研究員。中央核心失控，四區進入安全封鎖。找回散落的手記，沿四條電路追查地下實驗室的最後一筆命令。</p><fieldset class="mode-select"><legend>選擇旅程</legend><label><input type="radio" name="route" value="classroom" checked><b>課堂模式</b><small>10–15 分鐘 · 探索與分級接線提示</small></label><label><input type="radio" name="route" value="adventure"><b>完整冒險</b><small>20–25 分鐘 · 箱底證物與故障量測</small></label></fieldset><label id="scope-label">課堂任務 <select id="scope"><option value="">四個控制區</option>${rooms.map(r=>'<option value="'+r.id+'">'+r.name+'</option>').join('')}</select></label> <button class="primary" id="start">開始冒險</button> <a class="lab-link" href="prototype3d/index.html">進入 3D 能源室</a>${load() ? '<button id="continue">繼續上次旅程</button>' : ''}<p>WASD／方向鍵移動 · E 互動 · Shift 奔跑<br>觸控裝置：四方向控制盤，可同時按兩個方向斜移。</p></div></section>`;
+  app.innerHTML = `<section class="hero lost-hero"><div class="hero-content"><div class="eyebrow">CIRCUIT ESCAPE ROOM · THE UNSTABLE ARCANE CORE</div><h1>電路密室<br><span style="color:#d4a65a">失控的魔導核心</span></h1><p>你是地下實驗室的研究員。中央核心失控，四區進入安全封鎖。找回散落的手記，沿四條電路追查地下實驗室的最後一筆命令。</p><fieldset class="mode-select"><legend>選擇旅程</legend><label><input type="radio" name="route" value="classroom" checked><b>課堂模式</b><small>10–15 分鐘 · 探索與分級接線提示</small></label><label><input type="radio" name="route" value="adventure"><b>完整冒險</b><small>20–25 分鐘 · 箱底證物與故障量測</small></label></fieldset><label id="scope-label">課堂任務 <select id="scope"><option value="">四個控制區</option>${rooms.map(r=>'<option value="'+r.id+'">'+r.name+'</option>').join('')}</select></label> <button class="primary" id="start">開始冒險</button>${load() ? '<button id="continue">繼續上次旅程</button>' : ''}<p>WASD／方向鍵移動 · E 互動 · Shift 奔跑<br>觸控裝置：四方向控制盤，可同時按兩個方向斜移。</p></div></section>`;
   app.querySelectorAll('[name=route]').forEach(r=>r.onchange=()=>app.querySelector('#scope-label').hidden=r.value==='adventure');
   app.querySelector('#start').onclick=()=>{const route=app.querySelector('[name=route]:checked').value,value=app.querySelector('#scope').value;begin(route,route==='classroom'&&value!==''?Number(value):null);};
   app.querySelector('#continue')?.addEventListener('click',()=>{audio.start();game=load();review=null;resume();});
@@ -117,6 +117,7 @@ function interact(id) {
     return tell(ch.discovery,ch.archiveText,3);
   }
   if (id === 'notes') {
+    if(game.learning?.assessmentVersion===5 && !game.notes.includes(i) && !game.collected.includes(i))return toast('請先到收納箱取齊本房元件，再到這裡對照研究筆記。');
     if (!game.notes.includes(game.level)) game.notes.push(game.level);
     save();explore();notebook();return;
   }
@@ -126,7 +127,7 @@ function interact(id) {
   if(id==='core')return coreAction();
   if (id === 'work') {
     const block=benchBlock(game,game.level);if(block)return toast(block);
-    if(game.learning&&!game.learning.cleared.includes(i)){scene.destroy();mode='quiz';quiz(app,game.learning,'check',i,save,()=>{mark(game.learning.cleared,i);save();openWorkshop();});return;}openWorkshop();return;
+    if(game.learning&&!game.learning.cleared.includes(i)){scene.destroy();mode='quiz';quiz(app,game.learning,'check',i,save,()=>{mark(game.learning.cleared,i);save();openWorkshop();},()=>notebook(i));return;}openWorkshop();return;
   }
   if (id === 'exit') {
     if (!doorUnlocked(game,game.level)) return modal('機械門尚未解鎖',objective(game,i),1);

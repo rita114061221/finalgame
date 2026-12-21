@@ -1,5 +1,4 @@
-import {topics} from '../js/learning.js';
-async function answerQuiz(page){while(await page.locator('.assessment').count()){const question=await page.locator('.assessment h2').innerText();const topic=topics.flat().find(t=>t.includes(question));await page.locator('.choices').getByRole('button',{name:topic[3],exact:true}).click();await page.locator('.assessment .primary').click();}}
+import {answerQuiz} from './answer-quiz.js';
 import {test,expect} from '@playwright/test';
 import {freshProgress} from '../js/progress.js';
 import {rooms} from '../js/rooms.js';

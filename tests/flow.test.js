@@ -1,4 +1,4 @@
-import {topics} from '../js/learning.js';
+import {questions} from '../js/learning.js';
 import {test} from 'node:test';import assert from 'node:assert/strict';import {Window} from 'happy-dom';import fs from 'node:fs';
 import {levels} from '../js/levels.js';import {rooms} from '../js/rooms.js';import {findPath} from './navigation.js';
 test('four rooms: physical navigation, notes/collection, repair, locked doors, exit, review, replay',async()=>{
@@ -15,7 +15,14 @@ test('four rooms: physical navigation, notes/collection, repair, locked doors, e
  const originals={setInterval,clearTimeout,setTimeout};globalThis.setInterval=()=>0;globalThis.clearTimeout=()=>{};globalThis.setTimeout=fn=>{fn();return 0;};globalThis.confirm=()=>true;
  const click=sel=>{const e=win.document.querySelector(sel);assert(e,sel);e.click();};const close=()=>{const dialog=win.document.querySelector('dialog[open]');if(dialog)click(dialog.id==='dialog'?'#closeDialog':'#'+dialog.id+' .overlay-close');};
  const position=()=>{const p=win.document.querySelector('.knight').dataset;return{x:+p.x,y:+p.y};};
-function answerQuiz(){while(win.document.querySelector('.assessment')){const q=win.document.querySelector('.assessment h2').textContent;const topic=topics.flat().find(t=>t.includes(q));[...win.document.querySelectorAll('.choices button')].find(b=>b.textContent===topic[3]).click();click('.assessment .primary');}}
+function answerQuiz(){while(win.document.querySelector('.assessment')){
+ const stage=win.document.querySelector('.assessment').dataset.stage;
+ const game=JSON.parse(win.localStorage.getItem('arcane-knight-save'));
+ const prompt=win.document.querySelector('.assessment h2').textContent;
+ const q=questions(game.learning,stage,game.level).find(q=>q.prompt===prompt);
+ [...win.document.querySelectorAll('.choices button')].find(b=>b.getAttribute('aria-label')===q.correct).click();
+ if(stage==='check')click('.assessment .primary');
+ }}
  function go(room,goal){for(const point of findPath(room,position(),goal)){let n=0;while(Math.hypot(point.x-position().x,point.y-position().y)>3){assert(n++<60,'navigation must progress');const p=position(),dx=point.x-p.x,dy=point.y-p.y;const key=Math.abs(dx)>Math.abs(dy)?dx>0?'d':'a':dy>0?'s':'w';win.dispatchEvent(new win.KeyboardEvent('keydown',{key}));time+=16;nextFrame(time);win.dispatchEvent(new win.KeyboardEvent('keyup',{key}));}}}
  try{await import('../js/main.js');click('#start');answerQuiz();close();
  for(let i=0;i<4;i++){
@@ -23,8 +30,8 @@ function answerQuiz(){while(win.document.querySelector('.assessment')){const q=w
   go(room,object('exit'));click('[data-object="exit"]');assert(win.document.querySelector('dialog[open]'));assert.equal(+win.document.querySelector('.exploration').dataset.room,i);close();
   go(room,object('work'));click('[data-object="work"]');assert(!win.document.querySelector('#test'),'must collect first');
   go(room,object('station'));click('[data-object="station"]');close();
-  go(room,object('notes'));click('[data-object="notes"]');close();go(room,object('box'));click('[data-object="box"]');await new Promise(setImmediate);
-  while(win.document.querySelector('[data-item]')){win.document.querySelector('[data-item]').click();await new Promise(setImmediate);}close();
+  go(room,object('box'));click('[data-object="box"]');await new Promise(setImmediate);
+  while(win.document.querySelector('[data-item]')){win.document.querySelector('[data-item]').click();await new Promise(setImmediate);}close();go(room,object('notes'));click('[data-object="notes"]');close();
   go(room,object('work'));const before=position();click('[data-object="work"]');answerQuiz();click('#back');assert(Math.hypot(before.x-position().x,before.y-position().y)<1,'repair returns exact position');click('[data-object="work"]');
   if(i>0)click('#place');if(i===2)click('[data-wire="0"]');
   if(i===1){click('#test');assert(!win.document.querySelector('#feedback').classList.contains('success'));click('#hint');}
